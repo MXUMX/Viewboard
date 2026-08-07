@@ -29,7 +29,14 @@ public final class ViewBoardConflictHooks {
             return false;
         }
 
-        return left.same(right) || left.hasKeyModifierConflict(right) || right.hasKeyModifierConflict(left);
+        if (!left.same(right)) {
+            return false;
+        }
+        KeyModifier leftModifier = RULES.effectiveModifier(left);
+        KeyModifier rightModifier = RULES.effectiveModifier(right);
+        return leftModifier == KeyModifier.NONE
+            || rightModifier == KeyModifier.NONE
+            || leftModifier == rightModifier;
     }
 
     public static boolean hasEffectiveConflict(KeyMapping mapping) {

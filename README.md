@@ -4,15 +4,15 @@
 
 [<img src="https://img.shields.io/curseforge/dt/1485396?logo=curseforge&style=for-the-badge" alt="CurseForge Downloads" />](https://www.curseforge.com/minecraft/mc-mods/viewboard)
 
-ViewBoard is a client-side NeoForge mod that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
+ViewBoard is a client-side Fabric mod that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
 
 ViewBoard supports most GUI scales, but the keyboard view is currently most comfortable at GUI scale `3` or below.
 
 ## Requirements
 
-- NeoForge
+- Fabric Loader and Fabric API
 - A supported Minecraft version for the branch or release you are using
-- The Java version required by that Minecraft/NeoForge target
+- The Java version required by that Minecraft/Fabric target
 
 ## Feature List
 
@@ -35,6 +35,7 @@ ViewBoard supports most GUI scales, but the keyboard view is currently most comf
 
 - Adds keybind groups for bindings that should intentionally share one trigger.
 - Lets grouped keybinds use a shared key while preserving their original binding for restoration.
+- Supports Shift, Control, and Alt modifiers on group triggers.
 - Provides a group editor for creating, renaming, assigning, removing, and deleting groups.
 - Excludes same-group bindings from effective conflict summaries.
 
@@ -77,15 +78,15 @@ build/libs/
 The build produces both the mod jar and a matching `-sources` jar. The generated filenames follow this pattern:
 
 ```text
-viewboard-neoforge-<minecraft-version>-<mod-version>.jar
-viewboard-neoforge-<minecraft-version>-<mod-version>-sources.jar
+viewboard-fabric-<minecraft-version>-<mod-version>.jar
+viewboard-fabric-<minecraft-version>-<mod-version>-sources.jar
 ```
 
 ## Project Layout
 
 - `src/main/java` contains the mod source code
 - `src/main/resources` contains metadata and assets
-- `build.gradle` and `gradle.properties` define the NeoForge build
+- `build.gradle` and `gradle.properties` define the Fabric build
 
 ## Mod ID
 

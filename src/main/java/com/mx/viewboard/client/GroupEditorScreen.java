@@ -3,6 +3,7 @@ package com.mx.viewboard.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mx.viewboard.client.keybind.KeybindGroupConfig;
 import com.mx.viewboard.client.keybind.KeybindMemberConfig;
+import com.mx.viewboard.client.keybind.KeyModifier;
 import com.mx.viewboard.client.keybind.SerializedKey;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.util.ArrayList;
@@ -20,7 +21,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.settings.KeyModifier;
 
 public final class GroupEditorScreen extends Screen {
     private static final int COLOR_TEXT = 0xFFFFFFFF;
