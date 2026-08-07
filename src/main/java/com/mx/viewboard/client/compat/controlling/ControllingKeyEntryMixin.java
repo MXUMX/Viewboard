@@ -10,10 +10,12 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+@Pseudo
 @Mixin(targets = "com.blamejared.controlling.client.NewKeyBindsList$KeyEntry", remap = false)
 public abstract class ControllingKeyEntryMixin {
     @Inject(method = "refreshEntry", at = @At("TAIL"))
@@ -33,7 +35,7 @@ public abstract class ControllingKeyEntryMixin {
                     if (!duplicates.getString().isEmpty()) {
                         duplicates.append(", ");
                     }
-                    duplicates.append(mapping.getDisplayName());
+                    duplicates.append(mapping.getTranslatedKeyMessage());
                 }
             }
 

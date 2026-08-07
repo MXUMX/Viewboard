@@ -1,6 +1,5 @@
 package com.mx.viewboard.client;
 
-import com.mx.viewboard.ViewBoardMod;
 import com.mx.viewboard.client.keybind.ControlsListWidthMode;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.lang.reflect.Field;
@@ -8,32 +7,41 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 
-@EventBusSubscriber(modid = ViewBoardMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
 public final class ViewBoardClientEvents {
 
     private static final Map<KeyBindsScreen, Button> KEYBOARD_VIEW_BUTTONS = new WeakHashMap<>();
     private static final Map<KeyBindsScreen, Button> WIDTH_BUTTONS = new WeakHashMap<>();
     private static final Map<KeyBindsScreen, List<RowAction>> CONTROLS_ROW_ACTIONS = new WeakHashMap<>();
     private static final ViewBoardKeybindRules RULES = ViewBoardKeybindRules.getInstance();
+    private static boolean registered;
 
     private ViewBoardClientEvents() {}
 
-    @SubscribeEvent
-    public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof KeyBindsScreen keyBindsScreen)) {
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> onScreenInit(screen));
+        ClientTickEvents.END_CLIENT_TICK.register(ViewBoardClientEvents::onClientTick);
+    }
+
+    private static void onScreenInit(Screen screen) {
+        if (!(screen instanceof KeyBindsScreen keyBindsScreen)) {
             return;
         }
 
@@ -43,7 +51,7 @@ public final class ViewBoardClientEvents {
             clicked -> minecraft.setScreen(new KeyboardViewScreen(keyBindsScreen))
         ).bounds(keyBindsScreen.width - 106, keyBindsScreen.height - 27, 100, 20).build();
 
-        event.addListener(button);
+        Screens.getButtons(keyBindsScreen).add(button);
         KEYBOARD_VIEW_BUTTONS.put(keyBindsScreen, button);
 
         Button widthButton = Button.builder(widthButtonMessage(), clicked -> {
@@ -51,18 +59,20 @@ public final class ViewBoardClientEvents {
             clicked.setMessage(widthButtonMessage());
             refreshControlsListLayout(keyBindsScreen);
         }).bounds(keyBindsScreen.width - 126, 6, 120, 20).build();
-        event.addListener(widthButton);
+        Screens.getButtons(keyBindsScreen).add(widthButton);
         WIDTH_BUTTONS.put(keyBindsScreen, widthButton);
 
         CONTROLS_ROW_ACTIONS.put(keyBindsScreen, new ArrayList<>());
+
+        ScreenEvents.beforeRender(keyBindsScreen).register((renderedScreen, graphics, mouseX, mouseY, partialTick) ->
+            onScreenRender(keyBindsScreen));
+        ScreenEvents.afterRender(keyBindsScreen).register((renderedScreen, graphics, mouseX, mouseY, partialTick) ->
+            onScreenRenderPost(keyBindsScreen, graphics, mouseX, mouseY));
+        ScreenMouseEvents.allowMouseClick(keyBindsScreen).register((renderedScreen, mouseX, mouseY, buttonId) ->
+            !dispatchRowActionClick(keyBindsScreen, mouseX, mouseY));
     }
 
-    @SubscribeEvent
-    public static void onScreenRender(ScreenEvent.Render.Pre event) {
-        if (!(event.getScreen() instanceof KeyBindsScreen keyBindsScreen)) {
-            return;
-        }
-
+    private static void onScreenRender(KeyBindsScreen keyBindsScreen) {
         // Keep the keyboard-view button pinned to bottom-right, even on resize.
         Button button = KEYBOARD_VIEW_BUTTONS.get(keyBindsScreen);
         if (button != null) {
@@ -78,12 +88,7 @@ public final class ViewBoardClientEvents {
         ControlsScreenBridge.decorate(keyBindsScreen);
     }
 
-    @SubscribeEvent
-    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof KeyBindsScreen keyBindsScreen)) {
-            return;
-        }
-
+    private static void onScreenRenderPost(KeyBindsScreen keyBindsScreen, GuiGraphics graphics, int mouseX, int mouseY) {
         // Position after vanilla has rendered the visible rows (so change/reset button Y is correct).
         List<RowAction> actions = positionControlsRowActions(keyBindsScreen);
         ClipBounds clipBounds = controlsListClipBounds(keyBindsScreen);
@@ -92,44 +97,28 @@ public final class ViewBoardClientEvents {
         }
 
         Component hoveredTooltip = null;
-        event.getGuiGraphics().enableScissor(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
+        graphics.enableScissor(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
         for (RowAction action : actions) {
-            renderRowAction(event.getGuiGraphics(), action, event.getMouseX(), event.getMouseY());
-            if (clipBounds.contains(event.getMouseX(), event.getMouseY()) && action.contains(event.getMouseX(), event.getMouseY())) {
+            renderRowAction(graphics, action, mouseX, mouseY);
+            if (clipBounds.contains(mouseX, mouseY) && action.contains(mouseX, mouseY)) {
                 hoveredTooltip = action.tooltip();
             }
         }
-        event.getGuiGraphics().disableScissor();
+        graphics.disableScissor();
 
         if (hoveredTooltip != null) {
-            event.getGuiGraphics().renderComponentTooltip(
+            graphics.renderComponentTooltip(
                 Minecraft.getInstance().font,
                 java.util.List.of(hoveredTooltip),
-                event.getMouseX(),
-                event.getMouseY()
+                mouseX,
+                mouseY
             );
         }
     }
 
-    @SubscribeEvent
-    public static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (!(event.getScreen() instanceof KeyBindsScreen keyBindsScreen)) {
-            return;
-        }
-
-        if (dispatchRowActionClick(keyBindsScreen, event.getMouseX(), event.getMouseY())) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-
-        if (mc.level != null || mc.screen != null) {
-            com.mx.viewboard.client.keybind.ViewBoardKeybindRules
-                .getInstance()
-                .syncRuntimeState();
+    private static void onClientTick(Minecraft client) {
+        if (client.level != null || client.screen != null) {
+            RULES.syncRuntimeState();
         }
     }
 
