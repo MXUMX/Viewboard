@@ -17,11 +17,15 @@ public final class ViewBoardConfigStore {
     public static ViewBoardClientConfig load() {
         Path path = configPath();
         if (!Files.exists(path)) {
-            return new ViewBoardClientConfig();
+            ViewBoardClientConfig config = new ViewBoardClientConfig();
+            save(config);
+            return config;
         }
 
         try {
-            return ViewBoardConfigCodec.fromJson(Files.readString(path, StandardCharsets.UTF_8));
+            ViewBoardClientConfig config = ViewBoardConfigCodec.fromJson(Files.readString(path, StandardCharsets.UTF_8));
+            save(config);
+            return config;
         } catch (IOException | JsonParseException exception) {
             return new ViewBoardClientConfig();
         }

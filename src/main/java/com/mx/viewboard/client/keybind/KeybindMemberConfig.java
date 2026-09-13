@@ -4,6 +4,16 @@ public final class KeybindMemberConfig {
     private String keybindId;
     private String originalKey;
     private String originalModifier;
+    // Persist per member so temporarily unavailable bindings can be restored later.
+    private boolean suspended;
+
+    public boolean suspended() {
+        return this.suspended;
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
+    }
 
     public KeybindMemberConfig() {
     }

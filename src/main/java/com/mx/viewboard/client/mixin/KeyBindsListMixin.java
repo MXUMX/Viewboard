@@ -18,6 +18,9 @@ public abstract class KeyBindsListMixin {
 
     @Inject(method = "getRowWidth", at = @At("HEAD"), cancellable = true)
     private void viewboard$getRowWidth(CallbackInfoReturnable<Integer> cir) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return;
+        }
         cir.setReturnValue(ViewBoardKeybindRules.getInstance().controlsListWidthMode().rowWidth(this.keyBindsScreen.width));
     }
 }
