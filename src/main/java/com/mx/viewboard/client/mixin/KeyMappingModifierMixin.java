@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyMappingModifierMixin {
     @Inject(method = "click", at = @At("TAIL"))
     private static void viewboard$filterClick(InputConstants.Key key, CallbackInfo ci) {
+        if (!ViewBoardKeybindRules.getInstance().config().groupsEnabled()) {
+            return;
+        }
         for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
             if (!ViewBoardKeybindRules.getInstance().allowsInput(mapping, key)) {
                 KeyMappingAccessor accessor = (KeyMappingAccessor) mapping;
@@ -23,6 +26,9 @@ public abstract class KeyMappingModifierMixin {
 
     @Inject(method = "set", at = @At("TAIL"))
     private static void viewboard$filterDown(InputConstants.Key key, boolean down, CallbackInfo ci) {
+        if (!ViewBoardKeybindRules.getInstance().config().groupsEnabled()) {
+            return;
+        }
         ViewBoardKeybindRules rules = ViewBoardKeybindRules.getInstance();
         for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
             if ((down && !rules.allowsInput(mapping, key))
@@ -34,6 +40,9 @@ public abstract class KeyMappingModifierMixin {
 
     @Inject(method = "setAll", at = @At("TAIL"))
     private static void viewboard$filterSetAll(CallbackInfo ci) {
+        if (!ViewBoardKeybindRules.getInstance().config().groupsEnabled()) {
+            return;
+        }
         for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
             if (!ViewBoardKeybindRules.getInstance().allowsCurrentModifiers(mapping)) {
                 mapping.setDown(false);

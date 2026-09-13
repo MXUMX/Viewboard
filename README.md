@@ -95,3 +95,38 @@ The mod ID is `viewboard`.
 ## License
 
 This project is licensed under the MIT License. See `LICENSE` for details.
+
+## Simple Mode and feature overrides
+
+Edit `config/viewboard-client.json` while Minecraft is closed, then restart the game.
+The following defaults preserve the full mod experience:
+
+```json
+{
+  "simpleMode": false,
+  "ignoreFeature": "default",
+  "keybindGroupsFeature": "default",
+  "controlsListWidthFeature": "default"
+}
+```
+
+These fields belong alongside the existing layout, width, ignored bindings, and groups settings.
+Set `simpleMode` to `true` for Keyboard View only, including its layout selector,
+key usage, conflict display, and tooltips. Each feature can override the preset:
+
+| Feature value | Simple Mode off | Simple Mode on |
+| --- | --- | --- |
+| `"default"` | Enabled | Disabled |
+| `"enabled"` | Enabled | Enabled |
+| `"disabled"` | Disabled | Disabled |
+
+For example, `"simpleMode": true` and `"ignoreFeature": "enabled"` keep Keyboard View
+and ignore tools, while groups and width adjustments remain disabled. Missing,
+null, or unrecognized feature values follow the preset.
+
+Disabled features hide their controls and stop changing behavior in both vanilla
+and supported replacement controls screens. Saved ignored bindings, groups, and
+width choices are retained. Disabling groups restores original bindings only when
+they still match the group trigger. Re-enabling groups remembers key changes made
+while disabled before applying shared triggers again. The per-member `suspended`
+field is maintained automatically; leave it unchanged when editing the config.
