@@ -125,7 +125,9 @@ public final class KeybindRulesScreen extends Screen {
 
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
         guiGraphics.centeredText(this.font, this.targetGroupId == null
-            ? Component.translatable("viewboard.rules.subtitle")
+            ? Component.translatable(this.rules.config().ignoreEnabled()
+                ? (this.rules.config().groupsEnabled() ? "viewboard.rules.subtitle" : "viewboard.rules.subtitle_ignore")
+                : "viewboard.rules.subtitle_groups")
             : Component.translatable("viewboard.rules.assign_subtitle", this.targetGroupName()), this.width / 2, 18, COLOR_SUBTEXT);
 
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
@@ -166,7 +168,8 @@ public final class KeybindRulesScreen extends Screen {
     private void refreshFilterButton() {
         if (this.filterButton != null) {
             this.filterButton.setMessage(Component.translatable(this.ignoredFilter.translationKey));
-            this.filterButton.visible = this.targetGroupId == null;
+            this.filterButton.visible = this.targetGroupId == null && this.rules.config().ignoreEnabled();
+            this.filterButton.active = this.filterButton.visible;
         }
     }
 
@@ -224,6 +227,10 @@ public final class KeybindRulesScreen extends Screen {
                 .bounds(0, 0, this.groupWidth, 20)
                 .build();
             this.refreshButtons();
+            this.ignoreButton.visible = rules.config().ignoreEnabled() && KeybindRulesScreen.this.targetGroupId == null;
+            this.ignoreButton.active = this.ignoreButton.visible;
+            this.groupButton.visible = rules.config().groupsEnabled();
+            this.groupButton.active &= this.groupButton.visible;
         }
 
         @Override
@@ -257,7 +264,7 @@ public final class KeybindRulesScreen extends Screen {
             }
 
             int ignoreX = left + width - this.ignoreButton.getWidth() - 4;
-            int groupX = KeybindRulesScreen.this.targetGroupId == null ? ignoreX - this.groupButton.getWidth() - 6 : left + width - this.groupButton.getWidth() - 4;
+            int groupX = this.ignoreButton.visible ? ignoreX - this.groupButton.getWidth() - 6 : left + width - this.groupButton.getWidth() - 4;
 
             guiGraphics.fill(left, rowTop, left + width, rowTop + rowHeight, hovered ? 0x552E2E2E : 0x33242424);
             guiGraphics.fill(left, rowTop, left + width, rowTop + 1, COLOR_BORDER);
@@ -270,7 +277,7 @@ public final class KeybindRulesScreen extends Screen {
                 this.ignoreButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
             }
 
-            int textRight = groupX - 8;
+            int textRight = (this.groupButton.visible ? groupX : ignoreX) - 8;
             String title = Component.translatable(this.mapping.getName()).getString();
             String category = Component.translatable(ViewBoardKeybindRules.categoryString(this.mapping)).getString();
             String key = this.mapping.getTranslatedKeyMessage().getString();
@@ -285,12 +292,12 @@ public final class KeybindRulesScreen extends Screen {
 
         @Override
         public List<? extends GuiEventListener> children() {
-            return KeybindRulesScreen.this.targetGroupId == null ? List.of(this.ignoreButton, this.groupButton) : List.of(this.groupButton);
+            return java.util.stream.Stream.of(this.ignoreButton, this.groupButton).filter(button -> button.visible).toList();
         }
 
         @Override
         public List<? extends NarratableEntry> narratables() {
-            return KeybindRulesScreen.this.targetGroupId == null ? List.of(this.ignoreButton, this.groupButton) : List.of(this.groupButton);
+            return java.util.stream.Stream.of(this.ignoreButton, this.groupButton).filter(button -> button.visible).toList();
         }
 
         private void refreshButtons() {
