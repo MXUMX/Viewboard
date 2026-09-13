@@ -17,6 +17,8 @@
   "viewboard.screen.manage": "Manage Rules",
   "viewboard.screen.groups": "Keybind Groups",
   "viewboard.rules.title": "Keybind Rules",
+  "viewboard.rules.subtitle_ignore": "Search bindings and toggle ignored conflicts.",
+  "viewboard.rules.subtitle_groups": "Search bindings and edit keybind groups.",
   "viewboard.rules.subtitle": "Search bindings, toggle ignored conflicts, and jump into group editing.",
   "viewboard.rules.search": "Search keybinds",
   "viewboard.rules.filter_all": "Filter: All",
