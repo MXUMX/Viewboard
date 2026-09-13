@@ -20,6 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ControllingKeyEntryMixin {
     @Inject(method = "refreshEntry", at = @At("TAIL"))
     private void viewboard$applyConflictRules(CallbackInfo ci) {
+        if (!ViewBoardKeybindRules.getInstance().config().rulesEnabled()) {
+            return;
+        }
         try {
             Object self = this;
             KeyMapping key = (KeyMapping) viewboard$getField(self, "key");

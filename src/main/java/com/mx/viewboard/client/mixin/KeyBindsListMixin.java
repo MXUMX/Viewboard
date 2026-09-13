@@ -18,11 +18,17 @@ public abstract class KeyBindsListMixin {
 
     @Inject(method = "getRowWidth", at = @At("HEAD"), cancellable = true)
     private void viewboard$getRowWidth(CallbackInfoReturnable<Integer> cir) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return;
+        }
         cir.setReturnValue(this.viewboard$rowWidth());
     }
 
     @Inject(method = "getScrollbarPosition", at = @At("HEAD"), cancellable = true)
     private void viewboard$getScrollbarPosition(CallbackInfoReturnable<Integer> cir) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return;
+        }
         cir.setReturnValue(Math.min(this.keyBindsScreen.width - 6, this.viewboard$rowLeft() + this.viewboard$rowWidth() + 6));
     }
 
