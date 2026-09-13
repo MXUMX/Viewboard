@@ -58,19 +58,25 @@ public final class ViewBoardKeybindRules {
     }
 
     public ControlsListWidthMode controlsListWidthMode() {
-        return this.config().controlsListWidthMode();
+        return this.config().controlsListWidthEnabled() ? this.config.controlsListWidthMode() : ControlsListWidthMode.DEFAULT;
     }
 
     public void cycleControlsListWidthMode() {
+        if (!this.config().controlsListWidthEnabled()) {
+            return;
+        }
         this.config().setControlsListWidthMode(this.controlsListWidthMode().next());
         this.save();
     }
 
     public boolean isIgnored(KeyMapping mapping) {
-        return this.config().ignoredBindings().contains(mapping.getName());
+        return this.config().ignoreEnabled() && this.config.ignoredBindings().contains(mapping.getName());
     }
 
     public void setIgnored(KeyMapping mapping, boolean ignored) {
+        if (!this.config().ignoreEnabled()) {
+            return;
+        }
         if (ignored) {
             this.config().ignoredBindings().add(mapping.getName());
         } else {
@@ -80,6 +86,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public Optional<KeybindGroupConfig> groupFor(KeyMapping mapping) {
+        if (!this.config().groupsEnabled()) {
+            return Optional.empty();
+        }
         this.ensureLoaded();
         return this.config.groups().stream()
             .filter(group -> group.members().stream().anyMatch(member -> member.keybindId().equals(mapping.getName())))
@@ -88,7 +97,7 @@ public final class ViewBoardKeybindRules {
 
     public List<KeybindGroupConfig> groups() {
         this.ensureLoaded();
-        return this.config.groups();
+        return this.config.groupsEnabled() ? this.config.groups() : List.of();
     }
 
     public KeybindGroupConfig createGroup(String baseName, SerializedKey triggerKey) {
@@ -96,6 +105,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public KeybindGroupConfig createGroup(String baseName, SerializedKey triggerKey, KeyModifier triggerModifier) {
+        if (!this.config().groupsEnabled()) {
+            throw new IllegalStateException("Keybind groups are disabled");
+        }
         this.ensureLoaded();
         String suffix = Integer.toHexString(UUID.randomUUID().hashCode()).toLowerCase(Locale.ROOT);
         String groupId = "group-" + suffix;
@@ -106,6 +118,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public void deleteGroup(String groupId) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.ensureLoaded();
         KeybindGroupConfig group = this.findGroup(groupId).orElse(null);
         if (group == null) {
@@ -124,6 +139,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public void renameGroup(String groupId, String name) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.findGroup(groupId).ifPresent(group -> {
             group.setName(name);
             this.save();
@@ -131,10 +149,16 @@ public final class ViewBoardKeybindRules {
     }
 
     public void setGroupTrigger(String groupId, SerializedKey triggerKey) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.setGroupTrigger(groupId, triggerKey, KeyModifier.NONE);
     }
 
     public void setGroupTrigger(String groupId, SerializedKey triggerKey, KeyModifier triggerModifier) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.findGroup(groupId).ifPresent(group -> {
             group.setTriggerKey(triggerKey.asConfigString());
             group.setTriggerModifier(safeModifier(triggerModifier).name());
@@ -144,6 +168,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public void assignToGroup(KeyMapping mapping, String groupId) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.ensureLoaded();
         if (groupId == null) {
             this.removeFromGroup(mapping);
@@ -166,6 +193,9 @@ public final class ViewBoardKeybindRules {
     }
 
     public void removeFromGroup(KeyMapping mapping) {
+        if (!this.config().groupsEnabled()) {
+            return;
+        }
         this.ensureLoaded();
         for (KeybindGroupConfig group : this.config.groups()) {
             KeybindMemberConfig member = group.members().stream()
@@ -185,11 +215,13 @@ public final class ViewBoardKeybindRules {
 
     public void syncRuntimeState() {
         this.ensureLoaded();
-        if (this.syncInProgress) {
+        if (this.syncInProgress || Minecraft.getInstance().options == null
+            || Minecraft.getInstance().options.keyMappings.length == 0) {
             return;
         }
 
         this.syncInProgress = true;
+        boolean changed = false;
         try {
             for (KeybindGroupConfig group : this.config.groups()) {
                 SerializedKey trigger = SerializedKey.parse(group.triggerKey());
@@ -202,6 +234,24 @@ public final class ViewBoardKeybindRules {
 
                     SerializedKey currentKey = SerializedKey.fromInputKey(currentKey(mapping));
                     KeyModifier currentModifier = KeyModifier.NONE;
+                    if (!this.config.groupsEnabled()) {
+                        if (!member.suspended()) {
+                            if (Objects.equals(currentKey, trigger)) {
+                                this.restoreMember(mapping, member);
+                            }
+                            member.setSuspended(true);
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    if (member.suspended()) {
+                        // Capture edits made while suspended, even if they equal the group trigger.
+                        member.setOriginalKey(currentKey.asConfigString());
+                        member.setOriginalModifier(currentModifier.name());
+                        member.setSuspended(false);
+                        changed = true;
+                    }
+
                     SerializedKey originalKey = SerializedKey.parse(member.originalKey());
                     KeyModifier originalModifier = parseModifier(member.originalModifier());
 
@@ -210,10 +260,14 @@ public final class ViewBoardKeybindRules {
                         && !sameBinding(currentKey, currentModifier, originalKey, originalModifier)) {
                         member.setOriginalKey(currentKey.asConfigString());
                         member.setOriginalModifier(currentModifier.name());
+                        changed = true;
                     }
 
                     this.applyGroupMember(mapping, group, member);
                 }
+            }
+            if (changed) {
+                this.save();
             }
         } finally {
             this.syncInProgress = false;

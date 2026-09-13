@@ -65,8 +65,12 @@ public abstract class KeyEntryPresentationMixin {
     private void viewboard$children(CallbackInfoReturnable<List<? extends GuiEventListener>> cir) {
         this.viewboard$ensureButtons();
         List<GuiEventListener> children = new ArrayList<>(cir.getReturnValue());
-        children.add(this.viewboard$groupButton);
-        children.add(this.viewboard$ignoreButton);
+        if (this.viewboard$groupButton.visible) {
+            children.add(this.viewboard$groupButton);
+        }
+        if (this.viewboard$ignoreButton.visible) {
+            children.add(this.viewboard$ignoreButton);
+        }
         cir.setReturnValue(children);
     }
 
@@ -74,12 +78,19 @@ public abstract class KeyEntryPresentationMixin {
     private void viewboard$narratables(CallbackInfoReturnable<List<? extends NarratableEntry>> cir) {
         this.viewboard$ensureButtons();
         List<NarratableEntry> narratables = new ArrayList<>(cir.getReturnValue());
-        narratables.add(this.viewboard$groupButton);
-        narratables.add(this.viewboard$ignoreButton);
+        if (this.viewboard$groupButton.visible) {
+            narratables.add(this.viewboard$groupButton);
+        }
+        if (this.viewboard$ignoreButton.visible) {
+            narratables.add(this.viewboard$ignoreButton);
+        }
         cir.setReturnValue(narratables);
     }
 
     private void viewboard$applyPresentation() {
+        if (!ViewBoardKeybindRules.getInstance().config().rulesEnabled()) {
+            return;
+        }
         if (!(Minecraft.getInstance().screen instanceof KeyBindsScreen screen)) {
             return;
         }
@@ -115,13 +126,17 @@ public abstract class KeyEntryPresentationMixin {
                 this.viewboard$applyPresentation();
             }).bounds(0, 0, 20, 20).build();
         }
+        this.viewboard$groupButton.visible = ViewBoardKeybindRules.getInstance().config().groupsEnabled();
+        this.viewboard$groupButton.active = this.viewboard$groupButton.visible;
+        this.viewboard$ignoreButton.visible = ViewBoardKeybindRules.getInstance().config().ignoreEnabled();
+        this.viewboard$ignoreButton.active = this.viewboard$ignoreButton.visible;
     }
 
     @Unique
     private void viewboard$positionButtons(int top) {
         int gap = 2;
         int ignoreX = this.changeButton.getX() - gap - this.viewboard$ignoreButton.getWidth();
-        int groupX = ignoreX - gap - this.viewboard$groupButton.getWidth();
+        int groupX = this.viewboard$ignoreButton.visible ? ignoreX - gap - this.viewboard$groupButton.getWidth() : ignoreX;
         this.viewboard$groupButton.setX(groupX);
         this.viewboard$groupButton.setY(top);
         this.viewboard$ignoreButton.setX(ignoreX);

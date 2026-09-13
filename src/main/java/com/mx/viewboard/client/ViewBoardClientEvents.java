@@ -77,15 +77,17 @@ public final class ViewBoardClientEvents {
         }
         KEYBOARD_VIEW_BUTTONS.put(keyBindsScreen, button);
 
-        Button widthButton = WIDTH_BUTTONS.computeIfAbsent(keyBindsScreen, screen -> Button.builder(widthButtonMessage(), clicked -> {
-            RULES.cycleControlsListWidthMode();
-            clicked.setMessage(widthButtonMessage());
-            refreshControlsListLayout(screen);
-        }).bounds(keyBindsScreen.width - 126, 6, 120, 20).build());
-        if (!keyBindsScreen.children().contains(widthButton)) {
-            buttonSink.accept(widthButton);
+        if (RULES.config().controlsListWidthEnabled()) {
+            Button widthButton = WIDTH_BUTTONS.computeIfAbsent(keyBindsScreen, screen -> Button.builder(widthButtonMessage(), clicked -> {
+                RULES.cycleControlsListWidthMode();
+                clicked.setMessage(widthButtonMessage());
+                refreshControlsListLayout(screen);
+            }).bounds(keyBindsScreen.width - 126, 6, 120, 20).build());
+            if (!keyBindsScreen.children().contains(widthButton)) {
+                buttonSink.accept(widthButton);
+            }
+            WIDTH_BUTTONS.put(keyBindsScreen, widthButton);
         }
-        WIDTH_BUTTONS.put(keyBindsScreen, widthButton);
     }
 
     public static void beforeControlsRender(KeyBindsScreen keyBindsScreen) {
@@ -139,6 +141,9 @@ public final class ViewBoardClientEvents {
     }
 
     private static List<RowAction> positionControlsRowActions(KeyBindsScreen screen) {
+        if (!RULES.config().rulesEnabled()) {
+            return List.of();
+        }
         Object list;
         try {
             Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
@@ -199,26 +204,30 @@ public final class ViewBoardClientEvents {
                 int changeX = changeButton.getX();
 
                 int ignoreX = changeX - gap - iconW;
-                int groupX = ignoreX - gap - iconW;
+                int groupX = RULES.config().ignoreEnabled() ? ignoreX - gap - iconW : ignoreX;
 
                 if (ignoreX + iconW > changeX - 1) {
                     continue;
                 }
 
                 boolean ignored = RULES.isIgnored(mapping);
-                actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), Component.translatable("viewboard.controls.button.group")));
-                actions.add(new RowAction(
-                    mapping,
-                    RowActionType.IGNORE,
-                    ignoreX,
-                    y,
-                    iconW,
-                    iconW,
-                    Component.literal(ignored ? "!" : "I"),
-                    ignored
-                        ? Component.translatable("viewboard.controls.button.ignore_on")
-                        : Component.translatable("viewboard.controls.button.ignore_off")
-                ));
+                if (RULES.config().groupsEnabled()) {
+                    actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), Component.translatable("viewboard.controls.button.group")));
+                }
+                if (RULES.config().ignoreEnabled()) {
+                    actions.add(new RowAction(
+                        mapping,
+                        RowActionType.IGNORE,
+                        ignoreX,
+                        y,
+                        iconW,
+                        iconW,
+                        Component.literal(ignored ? "!" : "I"),
+                        ignored
+                            ? Component.translatable("viewboard.controls.button.ignore_on")
+                            : Component.translatable("viewboard.controls.button.ignore_off")
+                    ));
+                }
             } catch (Exception ignored) {
                 // Keep rendering even if one entry changed shape.
             }
@@ -270,6 +279,9 @@ public final class ViewBoardClientEvents {
     }
 
     private static Component hoveredChangeButtonTooltip(KeyBindsScreen screen, ClipBounds clipBounds, int mouseX, int mouseY) {
+        if (!RULES.config().rulesEnabled()) {
+            return null;
+        }
         if (!clipBounds.contains(mouseX, mouseY)) {
             return null;
         }
