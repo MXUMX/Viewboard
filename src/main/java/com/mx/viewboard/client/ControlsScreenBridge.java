@@ -21,6 +21,9 @@ public final class ControlsScreenBridge {
     private ControlsScreenBridge() {}
 
     public static void decorate(KeyBindsScreen screen) {
+        if (!RULES.config().rulesEnabled()) {
+            return;
+        }
         RULES.ensureLoaded();
         RULES.syncRuntimeState();
         List<ViewBoardKeybindRules.KeyBindingState> states = RULES.collectBindingStates();

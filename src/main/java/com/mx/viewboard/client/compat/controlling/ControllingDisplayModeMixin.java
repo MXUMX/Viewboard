@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ControllingDisplayModeMixin {
     @Inject(method = "getPredicate", at = @At("RETURN"), cancellable = true)
     private void viewboard$wrapConflictingPredicate(CallbackInfoReturnable<Predicate<KeyBindsList.Entry>> cir) {
-        if (!"CONFLICTING".equals(String.valueOf(this))) {
+        if (!com.mx.viewboard.client.keybind.ViewBoardKeybindRules.getInstance().config().rulesEnabled()
+            || !"CONFLICTING".equals(String.valueOf(this))) {
             return;
         }
 
