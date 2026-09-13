@@ -23,16 +23,25 @@ public abstract class KeyEntryLayoutMixin {
 
     @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"), index = 2)
     private int viewboard$clampKeyNameX(int x) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return x;
+        }
         return Math.max(8, x);
     }
 
     @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/Button;setX(I)V", ordinal = 0))
     private int viewboard$moveResetButton(int x) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return x;
+        }
         return this.viewboard$rightEdge() - this.resetButton.getWidth();
     }
 
     @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/Button;setX(I)V", ordinal = 1))
     private int viewboard$moveChangeButton(int x) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return x;
+        }
         return this.viewboard$rightEdge() - this.resetButton.getWidth() - 10 - this.changeButton.getWidth();
     }
 

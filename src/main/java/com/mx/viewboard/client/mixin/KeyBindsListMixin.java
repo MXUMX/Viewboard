@@ -12,11 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class KeyBindsListMixin {
     @Inject(method = "getRowWidth", at = @At("HEAD"), cancellable = true)
     private void viewboard$getRowWidth(CallbackInfoReturnable<Integer> cir) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return;
+        }
         cir.setReturnValue(this.viewboard$rowWidth());
     }
 
     @Inject(method = "getScrollbarPosition", at = @At("HEAD"), cancellable = true)
     private void viewboard$getScrollbarPosition(CallbackInfoReturnable<Integer> cir) {
+        if (!ViewBoardKeybindRules.getInstance().config().controlsListWidthEnabled()) {
+            return;
+        }
         int screenWidth = this.viewboard$screenWidth();
         cir.setReturnValue(Math.min(screenWidth - 6, this.viewboard$rowLeft() + this.viewboard$rowWidth() + 6));
     }
