@@ -54,15 +54,19 @@ public final class KeyboardViewScreen extends Screen {
             this.refreshButtons();
         }).bounds(18, topButtonY, 120, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.manage"), button ->
-                Minecraft.getInstance().setScreen(new KeybindRulesScreen(this)))
-            .bounds(this.width / 2 - 126, topButtonY, 120, 20)
-            .build());
+        if (this.rules.config().rulesEnabled()) {
+            this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.manage"), button ->
+                    Minecraft.getInstance().setScreen(new KeybindRulesScreen(this)))
+                .bounds(this.width / 2 - 126, topButtonY, 120, 20)
+                .build());
+        }
 
-        this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.groups"), button ->
-                Minecraft.getInstance().setScreen(new GroupEditorScreen(this)))
-            .bounds(this.width / 2 + 6, topButtonY, 120, 20)
-            .build());
+        if (this.rules.config().groupsEnabled()) {
+            this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.groups"), button ->
+                    Minecraft.getInstance().setScreen(new GroupEditorScreen(this)))
+                .bounds(this.width / 2 + 6, topButtonY, 120, 20)
+                .build());
+        }
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
             .bounds(this.width - 138, topButtonY, 120, 20)

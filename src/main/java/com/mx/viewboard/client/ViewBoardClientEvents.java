@@ -47,13 +47,15 @@ public final class ViewBoardClientEvents {
         event.addListener(button);
         KEYBOARD_VIEW_BUTTONS.put(keyBindsScreen, button);
 
-        Button widthButton = Button.builder(widthButtonMessage(), clicked -> {
-            RULES.cycleControlsListWidthMode();
-            clicked.setMessage(widthButtonMessage());
-            refreshControlsListLayout(keyBindsScreen);
-        }).bounds(keyBindsScreen.width - 126, 6, 120, 20).build();
-        event.addListener(widthButton);
-        WIDTH_BUTTONS.put(keyBindsScreen, widthButton);
+        if (RULES.config().controlsListWidthEnabled()) {
+            Button widthButton = Button.builder(widthButtonMessage(), clicked -> {
+                RULES.cycleControlsListWidthMode();
+                clicked.setMessage(widthButtonMessage());
+                refreshControlsListLayout(keyBindsScreen);
+            }).bounds(keyBindsScreen.width - 126, 6, 120, 20).build();
+            event.addListener(widthButton);
+            WIDTH_BUTTONS.put(keyBindsScreen, widthButton);
+        }
 
         CONTROLS_ROW_ACTIONS.put(keyBindsScreen, new ArrayList<>());
     }
@@ -152,6 +154,9 @@ public final class ViewBoardClientEvents {
     }
 
     private static List<RowAction> positionControlsRowActions(KeyBindsScreen screen) {
+        if (!RULES.config().rulesEnabled()) {
+            return List.of();
+        }
         Object list;
         try {
             Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
@@ -213,7 +218,7 @@ public final class ViewBoardClientEvents {
                 int changeX = changeButton.getX();
 
                 int ignoreX = changeX - gap - iconW;
-                int groupX = ignoreX - gap - iconW;
+                int groupX = RULES.config().ignoreEnabled() ? ignoreX - gap - iconW : ignoreX;
 
                 // Keep icons from overlapping the key name area (per-row width, not global max).
                 // KeyBindsList entries are anchored to list.getRowLeft(), so contentX is stable.
@@ -230,24 +235,28 @@ public final class ViewBoardClientEvents {
                     // keep fallback
                 }
 
-                if (groupX < nameRight + 4 || ignoreX + iconW > changeX - 1) {
+                if ((RULES.config().groupsEnabled() ? groupX : ignoreX) < nameRight + 4 || ignoreX + iconW > changeX - 1) {
                     continue;
                 }
 
                 boolean ignored = RULES.isIgnored(mapping);
-                actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), Component.translatable("viewboard.controls.button.group")));
-                actions.add(new RowAction(
-                    mapping,
-                    RowActionType.IGNORE,
-                    ignoreX,
-                    y,
-                    iconW,
-                    iconW,
-                    Component.literal(ignored ? "!" : "I"),
-                    ignored
-                        ? Component.translatable("viewboard.controls.button.ignore_on")
-                        : Component.translatable("viewboard.controls.button.ignore_off")
-                ));
+                if (RULES.config().groupsEnabled()) {
+                    actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), Component.translatable("viewboard.controls.button.group")));
+                }
+                if (RULES.config().ignoreEnabled()) {
+                    actions.add(new RowAction(
+                        mapping,
+                        RowActionType.IGNORE,
+                        ignoreX,
+                        y,
+                        iconW,
+                        iconW,
+                        Component.literal(ignored ? "!" : "I"),
+                        ignored
+                            ? Component.translatable("viewboard.controls.button.ignore_on")
+                            : Component.translatable("viewboard.controls.button.ignore_off")
+                    ));
+                }
             } catch (Exception ignored) {
                 // Keep rendering even if one entry changed shape.
             }

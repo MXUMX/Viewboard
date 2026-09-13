@@ -6,10 +6,31 @@ import java.util.List;
 import java.util.Set;
 
 public final class ViewBoardClientConfig {
+    private boolean simpleMode;
+    private String ignoreFeature = "default";
+    private String keybindGroupsFeature = "default";
+    private String controlsListWidthFeature = "default";
+
     private String selectedLayout = KeyboardLayoutId.QWERTY.name();
     private String controlsListWidthMode = ControlsListWidthMode.DEFAULT.name();
     private final Set<String> ignoredBindings = new LinkedHashSet<>();
     private final List<KeybindGroupConfig> groups = new ArrayList<>();
+
+    public boolean ignoreEnabled() {
+        return FeatureMode.resolve(this.ignoreFeature, this.simpleMode);
+    }
+
+    public boolean groupsEnabled() {
+        return FeatureMode.resolve(this.keybindGroupsFeature, this.simpleMode);
+    }
+
+    public boolean controlsListWidthEnabled() {
+        return FeatureMode.resolve(this.controlsListWidthFeature, this.simpleMode);
+    }
+
+    public boolean rulesEnabled() {
+        return this.ignoreEnabled() || this.groupsEnabled();
+    }
 
     public KeyboardLayoutId selectedLayout() {
         try {
