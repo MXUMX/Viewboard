@@ -259,10 +259,12 @@ public final class KeyboardViewScreen extends Screen {
             return tooltip;
         }
 
-        tooltip.add(KeybindTooltips.summary(Component.translatable(
-            summary.states().size() == 1 ? "viewboard.tooltip.single" : "viewboard.tooltip.multiple",
-            summary.states().size()), summary.conflict()));
+        if (summary.states().size() > 1) {
+            tooltip.add(KeybindTooltips.summary(Component.translatable(
+                "viewboard.tooltip.multiple", summary.states().size()), summary.conflict()));
+        }
 
+        List<Component> bindings = new ArrayList<>();
         for (ViewBoardKeybindRules.KeyBindingState state : summary.states()) {
             var line = KeybindTooltips.bindingLabel(state.mapping(), state.ignored());
             if (state.ignored()) {
@@ -271,8 +273,9 @@ public final class KeyboardViewScreen extends Screen {
             if (state.groupName() != null) {
                 line.append(KeybindTooltips.tag(KeybindTooltips.group(state.groupName(), state.ignored())));
             }
-            tooltip.add(line);
+            bindings.add(line);
         }
+        tooltip.add(KeybindTooltips.joinBindings(bindings, this.rules.config().compactTooltips()));
 
         return tooltip;
     }
