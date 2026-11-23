@@ -34,6 +34,11 @@ public final class KeybindModResolver {
     }
 
     public Optional<String> resolve(String keybindId, String category) {
+        // Ponder's shared shortcut moved into a bundled library in Create 6.
+        // Keep the user-facing feature attribution when Create is actually installed.
+        if (keybindId.equals("key.ponder.ponder") && modNames.containsKey("create")) {
+            return Optional.of(modNames.get("create"));
+        }
         String owner = translationOwners.get(keybindId);
         if (owner == null) {
             owner = namespaceOwner(keybindId);
