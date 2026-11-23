@@ -1,7 +1,7 @@
 package com.mx.viewboard.client;
 
 import com.mx.viewboard.client.keybind.ControlsListWidthMode;
-import com.mx.viewboard.client.compat.controlling.ControllingDropdown;
+import com.mx.viewboard.client.compat.ControllingDropdown;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
