@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mx.viewboard.client.keybind.SerializedKey;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import com.mx.viewboard.client.layout.KeyboardLayout;
+import com.mx.viewboard.client.layout.KeyboardGeometry;
 import com.mx.viewboard.client.layout.KeyboardViewModel;
 import com.mx.viewboard.client.layout.VisualKey;
 import com.mx.viewboard.client.layout.VisualSection;
@@ -163,16 +164,10 @@ public final class KeyboardViewScreen extends Screen {
     }
 
     private void renderKeyboard(GuiGraphics guiGraphics, int mouseX, int mouseY, int contentTop, int contentBottom) {
-        float availableWidth = this.width - 44.0F;
-        float availableHeight = Math.max(60.0F, contentBottom - contentTop - 6.0F);
-        int unitSize = Math.max(10, (int) Math.floor(Math.min(
-            availableWidth / this.viewModel.totalWidthUnits(),
-            availableHeight / this.viewModel.totalHeightUnits()
-        )));
-        int keyboardWidth = Math.round(this.viewModel.totalWidthUnits() * unitSize);
-        int keyboardHeight = Math.round(this.viewModel.totalHeightUnits() * unitSize);
-        int startX = Math.max(18, (this.width - keyboardWidth) / 2);
-        int startY = contentTop + Math.max(0, ((contentBottom - contentTop) - keyboardHeight) / 2);
+        var placement = KeyboardGeometry.fit(this.viewModel.bounds(), this.width, contentTop, contentBottom);
+        int unitSize = placement.unitSize();
+        int startX = placement.originX();
+        int startY = placement.originY();
 
         for (VisualSection section : this.viewModel.sections()) {
             int x = startX + Math.round(section.xUnits() * unitSize);
@@ -190,8 +185,8 @@ public final class KeyboardViewScreen extends Screen {
         for (VisualKey key : this.viewModel.keys()) {
             int x = startX + Math.round(key.xUnits() * unitSize);
             int y = startY + Math.round(key.yUnits() * unitSize);
-            int keyWidth = Math.max(16, Math.round(key.widthUnits() * unitSize));
-            int keyHeight = Math.max(16, Math.round(key.heightUnits() * unitSize));
+            int keyWidth = Math.max(1, Math.round(key.widthUnits() * unitSize));
+            int keyHeight = Math.max(1, Math.round(key.heightUnits() * unitSize));
             int color = this.getKeyColor(key.key().toInputKey());
             int textColor = color == COLOR_UNUSED ? COLOR_TEXT_DARK : COLOR_TEXT_LIGHT;
 
@@ -201,7 +196,7 @@ public final class KeyboardViewScreen extends Screen {
             guiGraphics.fill(x, y, x + 1, y + keyHeight, COLOR_BORDER);
             guiGraphics.fill(x + keyWidth - 1, y, x + keyWidth, y + keyHeight, COLOR_BORDER);
 
-            this.drawFittedLabel(guiGraphics, this.font, key.label(), x, y, keyWidth, keyHeight, textColor);
+            this.drawFittedLabel(guiGraphics, this.font, keyLabel(key).getString(), x, y, keyWidth, keyHeight, textColor);
 
             if (mouseX >= x && mouseX < x + keyWidth && mouseY >= y && mouseY < y + keyHeight) {
                 this.hoveredKey = new KeyBounds(key, x, y, keyWidth, keyHeight);
@@ -210,6 +205,9 @@ public final class KeyboardViewScreen extends Screen {
     }
 
     private void drawFittedLabel(GuiGraphics guiGraphics, Font font, String label, int x, int y, int width, int height, int color) {
+        if (width <= 4 || height <= 4) {
+            return;
+        }
         String renderLabel = label;
         float scale = 1.0F;
         for (int attempt = 0; attempt < 2; attempt++) {
@@ -252,11 +250,20 @@ public final class KeyboardViewScreen extends Screen {
         return summary.conflict() ? COLOR_CONFLICT : COLOR_SINGLE;
     }
 
+    private static Component keyLabel(VisualKey key) {
+        if (!key.custom() && key.key().type() == InputConstants.Type.MOUSE) {
+            return Component.translatable("viewboard.mouse." + key.key().value());
+        }
+        return Component.literal(key.label());
+    }
+
     private List<Component> createTooltip(VisualKey key) {
         List<Component> tooltip = new ArrayList<>();
         ViewBoardKeybindRules.KeyUsageSummary summary = this.rules.usageFor(key.key().toInputKey());
 
-        tooltip.add(Component.literal(key.label()));
+        tooltip.add(!key.custom() && key.key().type() == InputConstants.Type.MOUSE
+            ? Component.translatable("viewboard.tooltip.mouse_button", keyLabel(key), key.key().value() + 1)
+            : keyLabel(key));
         if (summary.states().isEmpty()) {
             tooltip.add(KeybindTooltips.secondary(Component.translatable("viewboard.tooltip.unused")));
             return tooltip;
