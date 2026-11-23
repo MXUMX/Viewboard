@@ -1,6 +1,6 @@
 {
   "viewboard.button.open": "Keyboard View",
-  "viewboard.controls.no_conflict": "No effective conflict",
+  "viewboard.controls.no_conflict": "No conflicts",
   "viewboard.controls.button.group": "Edit groups for this keybind",
   "viewboard.controls.button.ignore_on": "Ignore Conflict: On",
   "viewboard.controls.button.ignore_off": "Ignore Conflict: Off",
@@ -73,7 +73,8 @@
   "viewboard.mouse.3": "Side 1",
   "viewboard.mouse.4": "Side 2",
   "viewboard.tooltip.mouse_button": "%s (Mouse %s)",
-  "viewboard.tooltip.multiple": "%s keybinds use this key",
+  "viewboard.tooltip.other_bindings": "Other bindings:",
+  "viewboard.tooltip.multiple": "Used by %s keybinds",
   "viewboard.tooltip.single": "%s keybind uses this key",
   "viewboard.tooltip.unused": "No keybind currently uses this key.",
   "viewboard.tooltip.unknown_mod": "Unknown mod",
