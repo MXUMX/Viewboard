@@ -8,7 +8,8 @@
     "KeyEntryLayoutMixin",
     "KeyEntryPresentationMixin",
     "KeyBindsListMixin",
-    "KeyMappingAccessor"
+    "KeyMappingAccessor",
+    "ViewBoardTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 0

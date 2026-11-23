@@ -9,7 +9,6 @@ import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
@@ -125,7 +124,7 @@ public final class ControlsScreenBridge {
     }
 
     public static void applyButtonPresentation(KeyBindsScreen screen, KeyMapping mapping, Button changeButton, boolean collision, List<ViewBoardKeybindRules.KeyBindingState> states) {
-        changeButton.setTooltip(Tooltip.create(createTooltip(mapping, collision, states)));
+        changeButton.setTooltip(KeybindTooltips.createTooltip(createTooltip(mapping, collision, states)));
 
         if (screen.selectedKey == mapping) {
             changeButton.setMessage(Component.literal("> ")
@@ -154,15 +153,19 @@ public final class ControlsScreenBridge {
         List<Component> lines = new ArrayList<>();
 
         boolean ignored = ViewBoardConflictHooks.isIgnored(mapping);
-        lines.add(KeybindTooltips.bindingLabel(mapping, ignored));
+        lines.add(KeybindTooltips.bindingLabel(mapping, false));
 
+        MutableComponent status = Component.empty();
         if (ignored) {
-            lines.add(KeybindTooltips.ignored());
+            status.append(KeybindTooltips.ignored());
         }
-
-        RULES.groupFor(mapping).ifPresent(group ->
-            lines.add(KeybindTooltips.group(group.name(), ignored))
-        );
+        RULES.groupFor(mapping).ifPresent(group -> {
+            if (ignored) status.append(KeybindTooltips.secondary(Component.literal(" · ")));
+            status.append(KeybindTooltips.group(group.name(), false));
+        });
+        if (!status.getSiblings().isEmpty()) {
+            lines.add(status);
+        }
 
         if (collision) {
             List<Component> conflicts = new ArrayList<>();
@@ -186,18 +189,11 @@ public final class ControlsScreenBridge {
             }
 
             if (!conflicts.isEmpty()) {
-                MutableComponent joined = Component.empty();
-
-                for (int i = 0; i < conflicts.size(); i++) {
-                    if (i > 0) joined.append(KeybindTooltips.secondary(Component.literal(", ")));
-                    joined.append(conflicts.get(i));
-                }
-
-                lines.add(KeybindTooltips.summary(Component.translatable(
-                    "controls.keybinds.duplicateKeybinds", joined), true));
+                lines.add(KeybindTooltips.summary(Component.translatable("viewboard.tooltip.other_bindings"), true));
+                lines.add(KeybindTooltips.joinBindings(conflicts, RULES.config().compactTooltips()));
             }
 
-        } else {
+        } else if (!ignored) {
             lines.add(KeybindTooltips.secondary(Component.translatable("viewboard.controls.no_conflict")));
         }
 
