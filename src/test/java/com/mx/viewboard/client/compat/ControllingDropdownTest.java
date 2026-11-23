@@ -1,4 +1,4 @@
-package com.mx.viewboard.client.compat.controlling;
+package com.mx.viewboard.client.compat;
 
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
