@@ -9,7 +9,8 @@
     "KeyEntryLayoutMixin",
     "KeyEntryPresentationMixin",
     "KeyBindsListMixin",
-    "ViewBoardTooltipMixin"
+    "ViewBoardTooltipMixin",
+    "ControlsTooltipLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

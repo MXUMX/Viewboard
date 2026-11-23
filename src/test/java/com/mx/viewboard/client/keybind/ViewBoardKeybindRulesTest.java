@@ -21,6 +21,18 @@ class ViewBoardKeybindRulesTest {
     }
 
     @Test
+    void ignoredBindingsSharingAKeyDoNotCreateEffectiveConflicts() {
+        String key = "KEYSYM:69";
+        var summary = KeyConflictAnalyzer.summarize(List.of(
+            new KeyConflictAnalyzer.ConflictBindingState("aircraft.push", key, false, null),
+            new KeyConflictAnalyzer.ConflictBindingState("inventory.open", key, true, null)
+        )).get(key);
+        assertTrue(summary.used());
+        assertTrue(summary.ignoredCount() == 1);
+        assertFalse(summary.conflict());
+    }
+
+    @Test
     void summarizeBindingsSkipsConflictsWithinSameGroup() {
         String key = "KEYSYM:70";
         var summary = KeyConflictAnalyzer.summarize(List.of(
