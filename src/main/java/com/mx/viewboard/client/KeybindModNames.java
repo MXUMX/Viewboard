@@ -38,6 +38,7 @@ public final class KeybindModNames {
             names.put(mod.getModId(), mod.getDisplayName());
         }
         KeybindModResolver resolver = new KeybindModResolver(names);
+        registerLegacyContainers(resolver);
         Set<String> keybindIds = Arrays.stream(Minecraft.getInstance().options.keyMappings)
             .map(KeyMapping::getName).collect(Collectors.toSet());
         indexMinecraftBindings(resolver, keybindIds);
@@ -49,6 +50,30 @@ public final class KeybindModNames {
             }
         }
         return resolver;
+    }
+
+    private static void registerLegacyContainers(KeybindModResolver resolver) {
+        var files = ModList.get().getModFiles();
+        for (var child : files) {
+            var filesystem = child.getFile().getFilePath().getFileSystem();
+            if (!filesystem.provider().getScheme().equals("jij")) {
+                continue;
+            }
+            try {
+                // Legacy Forge exposes nesting via its jar-in-jar filesystem rather than ModFile metadata.
+                Path source = (Path) filesystem.getClass().getMethod("getTarget").invoke(filesystem);
+                for (var parent : files) {
+                    if (parent != child && parent.getFile().findResource("").getFileSystem() == source.getFileSystem()) {
+                        var parentIds = parent.getMods().stream().map(mod -> mod.getModId()).toList();
+                        for (var mod : child.getMods()) {
+                            resolver.registerContainer(mod.getModId(), parentIds);
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // An unsupported filesystem retains the nested mod's own name.
+            }
+        }
     }
 
     static void indexMinecraftBindings(KeybindModResolver resolver, Set<String> keybindIds) {

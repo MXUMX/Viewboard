@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +27,7 @@ public final class KeybindModResolver {
     private final Map<String, String> modNames;
     private final List<String> modIds;
     private final Map<String, String> translationOwners = new HashMap<>();
+    private final Map<String, Set<String>> containerParents = new HashMap<>();
 
     public KeybindModResolver(Map<String, String> modNames) {
         this.modNames = Map.copyOf(modNames);
@@ -34,11 +37,6 @@ public final class KeybindModResolver {
     }
 
     public Optional<String> resolve(String keybindId, String category) {
-        // Ponder's shared shortcut moved into a bundled library in Create 6.
-        // Keep the user-facing feature attribution when Create is actually installed.
-        if (keybindId.equals("key.ponder.ponder") && modNames.containsKey("create")) {
-            return Optional.of(modNames.get("create"));
-        }
         String owner = translationOwners.get(keybindId);
         if (owner == null) {
             owner = namespaceOwner(keybindId);
@@ -48,9 +46,33 @@ public final class KeybindModResolver {
         }
         if (owner == null) {
             // Some mods use their display name directly as the category.
-            return modIds.stream().map(modNames::get).filter(name -> name.equalsIgnoreCase(category)).findFirst();
+            owner = modIds.stream().filter(id -> modNames.get(id).equalsIgnoreCase(category)).findFirst().orElse(null);
         }
-        return Optional.ofNullable(modNames.get(owner));
+        return owner == null ? Optional.empty() : Optional.ofNullable(modNames.get(containerOwner(owner)));
+    }
+
+    /** Records actual containing-mod relationships reported by the loader, not dependencies. */
+    public void registerContainer(String modId, Collection<String> parentModIds) {
+        Set<String> parents = containerParents.computeIfAbsent(modId, unused -> new HashSet<>());
+        parentModIds.stream().filter(modNames::containsKey).forEach(parents::add);
+    }
+
+    private String containerOwner(String modId) {
+        String current = modId;
+        Set<String> visited = new HashSet<>();
+        while (visited.add(current)) {
+            Set<String> parents = containerParents.getOrDefault(current, Set.of());
+            if (parents.isEmpty()) {
+                return current;
+            }
+            if (parents.size() != 1) {
+                // A multi-mod container is ambiguous; retain the library's known name.
+                return modId;
+            }
+            current = parents.iterator().next();
+        }
+        // Broken/cyclic metadata must not produce an arbitrary owner or an endless walk.
+        return modId;
     }
 
     private String namespaceOwner(String identifier) {
