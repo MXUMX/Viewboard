@@ -72,8 +72,8 @@ public final class KeyboardLayout {
         }
 
         List<VisualSection> sections = createSections(keys);
-        Bounds bounds = bounds(keys, sections);
-        return new KeyboardViewModel(List.copyOf(sections), List.copyOf(keys), Set.copyOf(representedKeys), bounds.width(), bounds.height());
+        return new KeyboardViewModel(List.copyOf(sections), List.copyOf(keys), Set.copyOf(representedKeys),
+            KeyboardGeometry.bounds(sections));
     }
 
     private static ResolvedKey resolve(KeyboardLayoutId layoutId, SlotDefinition slot) {
@@ -256,13 +256,22 @@ public final class KeyboardLayout {
             {"kpdecimal", GLFW.GLFW_KEY_KP_DECIMAL, "K.", 1.0F}
         });
 
-        addRow(slots, SECTION_MOUSE, 18.0F, 8.8F, new Object[][] {
-            {"mouse-left", -100, "LButton", 1.6F},
-            {"mouse-right", -99, "RButton", 1.6F},
-            {"mouse-middle", -98, "MButton", 1.6F},
-            {"mouse-x1", -97, "XButton1", 1.8F},
-            {"mouse-x2", -96, "XButton2", 1.8F}
-        });
+        Object[][] mouseButtons = {
+            {"mouse-left", -100, "Left Click", 1.8F},
+            {"mouse-right", -99, "Right Click", 1.8F},
+            {"mouse-middle", -98, "Middle Click", 1.8F},
+            {"mouse-x1", -97, "Side 1", 1.8F},
+            {"mouse-x2", -96, "Side 2", 1.8F}
+        };
+        float keyboardWidth = 0.0F;
+        for (SlotDefinition slot : slots) {
+            keyboardWidth = Math.max(keyboardWidth, slot.xUnits() + slot.widthUnits());
+        }
+        float mouseWidth = 0.2F * (mouseButtons.length - 1);
+        for (Object[] button : mouseButtons) {
+            mouseWidth += (float) button[3];
+        }
+        addRow(slots, SECTION_MOUSE, (keyboardWidth - mouseWidth) / 2.0F, 8.8F, mouseButtons);
 
         return List.copyOf(slots);
     }
@@ -286,20 +295,6 @@ public final class KeyboardLayout {
             ));
         }
         return sections;
-    }
-
-    private static Bounds bounds(List<VisualKey> keys, List<VisualSection> sections) {
-        float maxX = 0.0F;
-        float maxY = 0.0F;
-        for (VisualKey key : keys) {
-            maxX = Math.max(maxX, key.xUnits() + key.widthUnits());
-            maxY = Math.max(maxY, key.yUnits() + key.heightUnits());
-        }
-        for (VisualSection section : sections) {
-            maxX = Math.max(maxX, section.xUnits() + section.widthUnits());
-            maxY = Math.max(maxY, section.yUnits() + section.heightUnits());
-        }
-        return new Bounds(maxX + 0.5F, maxY + 0.5F);
     }
 
     private static void addRow(List<SlotDefinition> slots, String sectionId, float startX, float y, Object[][] row) {
@@ -328,9 +323,6 @@ public final class KeyboardLayout {
     }
 
     private record ResolvedKey(SerializedKey key, String label) {
-    }
-
-    private record Bounds(float width, float height) {
     }
 
     private static final class SectionBounds {

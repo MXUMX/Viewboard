@@ -38,6 +38,15 @@ public final class KeybindModNames {
             names.put(mod.getModId(), mod.getDisplayName());
         }
         KeybindModResolver resolver = new KeybindModResolver(names);
+        for (var file : ModList.get().getModFiles()) {
+            var parent = file.getFile().getDiscoveryAttributes().parent();
+            if (parent != null) {
+                var parentIds = parent.getModInfos().stream().map(mod -> mod.getModId()).toList();
+                for (var mod : file.getMods()) {
+                    resolver.registerContainer(mod.getModId(), parentIds);
+                }
+            }
+        }
         Set<String> keybindIds = Arrays.stream(Minecraft.getInstance().options.keyMappings)
             .map(KeyMapping::getName).collect(Collectors.toSet());
         indexMinecraftBindings(resolver, keybindIds);

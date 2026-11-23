@@ -8,7 +8,6 @@ public record KeyboardViewModel(
     List<VisualSection> sections,
     List<VisualKey> keys,
     Set<SerializedKey> representedKeys,
-    float totalWidthUnits,
-    float totalHeightUnits
+    KeyboardGeometry.Bounds bounds
 ) {
 }
