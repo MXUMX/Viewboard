@@ -70,6 +70,7 @@
   "viewboard.tooltip.multiple": "%s keybinds use this key",
   "viewboard.tooltip.single": "%s keybind uses this key",
   "viewboard.tooltip.unused": "No keybind currently uses this key.",
+  "viewboard.tooltip.unknown_mod": "Unknown mod",
   "viewboard.tooltip.ignored": "Ignored",
   "viewboard.tooltip.group": "Group: %s"
 }
