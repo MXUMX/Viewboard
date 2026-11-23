@@ -15,6 +15,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.locale.Language;
 
 /** Loader-specific metadata and a session cache; no resource I/O occurs on subsequent hovers. */
 public final class KeybindModNames {
@@ -39,16 +40,7 @@ public final class KeybindModNames {
         KeybindModResolver resolver = new KeybindModResolver(names);
         Set<String> keybindIds = Arrays.stream(Minecraft.getInstance().options.keyMappings)
             .map(KeyMapping::getName).collect(Collectors.toSet());
-        // The original Minecraft resource identifies vanilla bindings even in modded categories.
-        try (var stream = KeybindModNames.class.getResourceAsStream("/assets/minecraft/lang/en_us.json")) {
-            if (stream != null) {
-                try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                    resolver.indexLanguage("minecraft", reader, keybindIds);
-                }
-            }
-        } catch (java.io.IOException | com.google.gson.JsonParseException ignored) {
-            // Namespace/category lookup still works without this resource.
-        }
+        indexMinecraftBindings(resolver, keybindIds);
         Set<Path> indexedRoots = new HashSet<>();
         for (var modFile : ModList.get().getModFiles()) {
             Path root = modFile.getFile().getFilePath();
@@ -57,6 +49,19 @@ public final class KeybindModNames {
             }
         }
         return resolver;
+    }
+
+    static void indexMinecraftBindings(KeybindModResolver resolver, Set<String> keybindIds) {
+        // Read from the Minecraft module, as Language itself does; mod modules cannot see this resource.
+        try (var stream = Language.class.getResourceAsStream("/assets/minecraft/lang/en_us.json")) {
+            if (stream != null) {
+                try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                    resolver.indexLanguage("minecraft", reader, keybindIds);
+                }
+            }
+        } catch (java.io.IOException | com.google.gson.JsonParseException ignored) {
+            // Namespace/category lookup still works without this resource.
+        }
     }
 
     private static final class Holder {
