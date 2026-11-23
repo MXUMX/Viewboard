@@ -2,6 +2,7 @@ package com.mx.viewboard.client;
 
 import com.mx.viewboard.ViewBoardMod;
 import com.mx.viewboard.client.keybind.ControlsListWidthMode;
+import com.mx.viewboard.client.compat.controlling.ControllingDropdown;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -94,15 +95,8 @@ public final class ViewBoardClientEvents {
             return;
         }
 
-        Component hoveredTooltip = null;
-        event.getGuiGraphics().enableScissor(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
-        for (RowAction action : actions) {
-            renderRowAction(event.getGuiGraphics(), action, event.getMouseX(), event.getMouseY());
-            if (clipBounds.contains(event.getMouseX(), event.getMouseY()) && action.contains(event.getMouseX(), event.getMouseY())) {
-                hoveredTooltip = action.tooltip();
-            }
-        }
-        event.getGuiGraphics().disableScissor();
+        Component hoveredTooltip = renderControlsRowActions(keyBindsScreen, event.getGuiGraphics(), actions, clipBounds,
+            event.getMouseX(), event.getMouseY());
 
         if (hoveredTooltip != null) {
             event.getGuiGraphics().setComponentTooltipForNextFrame(
@@ -138,6 +132,10 @@ public final class ViewBoardClientEvents {
     }
 
     private static boolean dispatchRowActionClick(KeyBindsScreen screen, MouseButtonEvent event) {
+        if (ControllingDropdown.bounds(screen).filter(bounds -> bounds.contains(event.x(), event.y())).isPresent()) {
+            return false;
+        }
+
         ClipBounds clipBounds = controlsListClipBounds(screen);
         if (clipBounds == null || !clipBounds.contains(event.x(), event.y())) {
             return false;
@@ -305,6 +303,31 @@ public final class ViewBoardClientEvents {
         } catch (ReflectiveOperationException ignored) {
             return null;
         }
+    }
+
+    private static Component renderControlsRowActions(KeyBindsScreen screen, GuiGraphics graphics,
+        List<RowAction> actions, ClipBounds clipBounds, int mouseX, int mouseY) {
+        var dropdown = ControllingDropdown.bounds(screen);
+        boolean dropdownHovered = dropdown.filter(bounds -> bounds.contains(mouseX, mouseY)).isPresent();
+        var listBounds = new ControllingDropdown.Bounds(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
+        // The screen post-event runs after Controlling's autocomplete. Exclude its pixels
+        // so row buttons cannot paint over the popup, even when it overlaps only part of a button.
+        for (var region : listBounds.uncovered(dropdown)) {
+            graphics.enableScissor(region.left(), region.top(), region.right(), region.bottom());
+            for (RowAction action : actions) {
+                renderRowAction(graphics, action, dropdownHovered ? Integer.MIN_VALUE : mouseX, mouseY);
+            }
+            graphics.disableScissor();
+        }
+        if (dropdownHovered || !clipBounds.contains(mouseX, mouseY)) {
+            return null;
+        }
+        for (RowAction action : actions) {
+            if (action.contains(mouseX, mouseY)) {
+                return action.tooltip();
+            }
+        }
+        return null;
     }
 
     private static void renderRowAction(GuiGraphics graphics, RowAction action, int mouseX, int mouseY) {
