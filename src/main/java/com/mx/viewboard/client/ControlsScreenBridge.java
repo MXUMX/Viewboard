@@ -181,7 +181,7 @@ public final class ControlsScreenBridge {
                 if (!Objects.equals(state.keybindId(), mapping.getName())
                     && !state.ignored()
                     && ViewBoardConflictHooks.conflictsVisible(mapping, state.mapping())) {
-                    conflicts.add(Component.translatable(state.mapping().getName()));
+                    conflicts.add(KeybindModNames.conflictLabel(state.mapping()));
                 }
             }
 
