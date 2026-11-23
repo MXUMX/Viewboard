@@ -51,14 +51,14 @@ public final class KeybindTooltips {
 
     public static MutableComponent bindingLabel(KeyMapping mapping, boolean ignored) {
         return Component.translatable(mapping.getName())
-            .withStyle(style -> style.withColor(ignored ? IGNORED : TEXT))
+            .withStyle(style -> style.withColor(ignored ? IGNORED : TEXT).withItalic(ignored).withBold(false))
             .append(Component.literal(" [").append(KeybindModNames.modName(mapping)).append("]")
-                .withStyle(style -> style.withColor(ignored ? IGNORED : SECONDARY)));
+                .withStyle(style -> style.withColor(ignored ? IGNORED : SECONDARY).withItalic(ignored).withBold(false)));
     }
 
     public static MutableComponent ignored() {
         return Component.translatable("viewboard.tooltip.ignored")
-            .withStyle(style -> style.withColor(IGNORED));
+            .withStyle(style -> style.withColor(IGNORED).withItalic(true).withBold(false));
     }
 
     public static MutableComponent group(String name, boolean ignored) {
