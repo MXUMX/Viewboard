@@ -102,12 +102,7 @@ public final class ViewBoardClientEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof KeyBindsScreen keyBindsScreen)) {
-            return;
-        }
-
+    public static void renderControlsOverlays(KeyBindsScreen keyBindsScreen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // Position after vanilla has rendered the visible rows (so change/reset button Y is correct).
         List<RowAction> actions = positionControlsRowActions(keyBindsScreen);
         ClipBounds clipBounds = controlsListClipBounds(keyBindsScreen);
@@ -115,17 +110,16 @@ public final class ViewBoardClientEvents {
             return;
         }
 
-        Component hoveredTooltip = renderControlsRowActions(keyBindsScreen, event.getGuiGraphics(), actions, clipBounds,
-            event.getMouseX(), event.getMouseY());
+        Component hoveredTooltip = renderControlsRowActions(keyBindsScreen, graphics, actions, clipBounds,
+            mouseX, mouseY);
 
         if (hoveredTooltip != null) {
-            event.getGuiGraphics().setComponentTooltipForNextFrame(
+            graphics.setComponentTooltipForNextFrame(
                 Minecraft.getInstance().font,
                 List.of(hoveredTooltip),
-                event.getMouseX(),
-                event.getMouseY()
+                mouseX,
+                mouseY
             );
-            event.getGuiGraphics().extractDeferredElements(event.getMouseX(), event.getMouseY(), event.getPartialTick());
         }
     }
 
@@ -355,8 +349,8 @@ public final class ViewBoardClientEvents {
         var dropdown = ControllingDropdown.bounds(screen);
         boolean dropdownHovered = dropdown.filter(bounds -> bounds.contains(mouseX, mouseY)).isPresent();
         var listBounds = new ControllingDropdown.Bounds(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
-        // The screen post-event runs after Controlling's autocomplete. Exclude its pixels
-        // so row buttons cannot paint over the popup, even when it overlaps only part of a button.
+        // Controlling's autocomplete has already rendered; exclude its visible area.
+        // The screen's native tooltip pass runs after this overlay and outside its clipping.
         for (var region : listBounds.uncovered(dropdown)) {
             graphics.enableScissor(region.left(), region.top(), region.right(), region.bottom());
             for (RowAction action : actions) {
