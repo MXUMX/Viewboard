@@ -104,11 +104,16 @@ The following defaults preserve the full mod experience:
 ```json
 {
   "simpleMode": false,
+  "compactTooltips": false,
   "ignoreFeature": "default",
   "keybindGroupsFeature": "default",
   "controlsListWidthFeature": "default"
 }
 ```
+
+`compactTooltips` applies to both controls and Keyboard View hover popups. The default,
+`false`, starts each keybind on its own row. Set it to `true` for a comma-separated list.
+Long entries wrap only when they exceed the available tooltip width.
 
 These fields belong alongside the existing layout, width, ignored bindings, and groups settings.
 Set `simpleMode` to `true` for Keyboard View only, including its layout selector,

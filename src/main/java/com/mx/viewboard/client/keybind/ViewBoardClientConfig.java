@@ -7,6 +7,7 @@ import java.util.Set;
 
 public final class ViewBoardClientConfig {
     private boolean simpleMode;
+    private boolean compactTooltips;
     private String ignoreFeature = "default";
     private String keybindGroupsFeature = "default";
     private String controlsListWidthFeature = "default";
@@ -15,6 +16,10 @@ public final class ViewBoardClientConfig {
     private String controlsListWidthMode = ControlsListWidthMode.DEFAULT.name();
     private final Set<String> ignoredBindings = new LinkedHashSet<>();
     private final List<KeybindGroupConfig> groups = new ArrayList<>();
+
+    public boolean compactTooltips() {
+        return this.compactTooltips;
+    }
 
     public boolean ignoreEnabled() {
         return FeatureMode.resolve(this.ignoreFeature, this.simpleMode);

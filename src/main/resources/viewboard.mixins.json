@@ -6,7 +6,8 @@
   "client": [
     "KeyBindsListMixin",
     "KeyMappingAccessor",
-    "KeyMappingModifierMixin"
+    "KeyMappingModifierMixin",
+    "ViewBoardTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 1
