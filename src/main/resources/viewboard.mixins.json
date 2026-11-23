@@ -7,7 +7,8 @@
     "KeyBindsListMixin",
     "KeyMappingAccessor",
     "KeyMappingModifierMixin",
-    "ViewBoardTooltipMixin"
+    "ViewBoardTooltipMixin",
+    "ControlsTooltipLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

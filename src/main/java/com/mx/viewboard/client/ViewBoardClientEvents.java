@@ -69,8 +69,6 @@ public final class ViewBoardClientEvents {
 
         ScreenEvents.beforeRender(keyBindsScreen).register((renderedScreen, graphics, mouseX, mouseY, partialTick) ->
             onScreenRender(keyBindsScreen));
-        ScreenEvents.afterRender(keyBindsScreen).register((renderedScreen, graphics, mouseX, mouseY, partialTick) ->
-            onScreenRenderPost(keyBindsScreen, graphics, mouseX, mouseY));
         ScreenMouseEvents.allowMouseClick(keyBindsScreen).register((renderedScreen, mouseX, mouseY, buttonId) ->
             !dispatchRowActionClick(keyBindsScreen, mouseX, mouseY));
     }
@@ -91,7 +89,7 @@ public final class ViewBoardClientEvents {
         ControlsScreenBridge.decorate(keyBindsScreen);
     }
 
-    private static void onScreenRenderPost(KeyBindsScreen keyBindsScreen, GuiGraphics graphics, int mouseX, int mouseY) {
+    public static void renderControlsOverlays(KeyBindsScreen keyBindsScreen, GuiGraphics graphics, int mouseX, int mouseY) {
         // Position after vanilla has rendered the visible rows (so change/reset button Y is correct).
         List<RowAction> actions = positionControlsRowActions(keyBindsScreen);
         ClipBounds clipBounds = controlsListClipBounds(keyBindsScreen);
@@ -297,14 +295,20 @@ public final class ViewBoardClientEvents {
         var dropdown = ControllingDropdown.bounds(screen);
         boolean dropdownHovered = dropdown.filter(bounds -> bounds.contains(mouseX, mouseY)).isPresent();
         var listBounds = new ControllingDropdown.Bounds(clipBounds.left(), clipBounds.top(), clipBounds.right(), clipBounds.bottom());
-        // The screen post-event runs after Controlling's autocomplete. Exclude its pixels
-        // so row buttons cannot paint over the popup, even when it overlaps only part of a button.
+        // Controlling's autocomplete has already rendered; exclude its visible area.
+        // The screen's native tooltip pass runs after this overlay and outside its clipping.
         for (var region : listBounds.uncovered(dropdown)) {
+            // Finish pending screen text before changing the GPU scissor rectangle.
+            graphics.flush();
             graphics.enableScissor(region.left(), region.top(), region.right(), region.bottom());
-            for (RowAction action : actions) {
-                renderRowAction(graphics, action, dropdownHovered ? Integer.MIN_VALUE : mouseX, mouseY);
+            try {
+                for (RowAction action : actions) {
+                    renderRowAction(graphics, action, dropdownHovered ? Integer.MIN_VALUE : mouseX, mouseY);
+                }
+            } finally {
+                graphics.flush();
+                graphics.disableScissor();
             }
-            graphics.disableScissor();
         }
         if (dropdownHovered || !clipBounds.contains(mouseX, mouseY)) {
             return null;

@@ -167,33 +167,33 @@ public final class ControlsScreenBridge {
             lines.add(status);
         }
 
-        if (collision) {
-            List<Component> conflicts = new ArrayList<>();
-            ViewBoardKeybindRules.KeyBindingState current = states.stream()
-                .filter(state -> Objects.equals(state.keybindId(), mapping.getName()))
-                .findFirst()
-                .orElse(null);
+        List<Component> otherBindings = new ArrayList<>();
+        ViewBoardKeybindRules.KeyBindingState current = states.stream()
+            .filter(state -> Objects.equals(state.keybindId(), mapping.getName()))
+            .findFirst()
+            .orElse(null);
 
+        if (!mapping.isUnbound()) {
             for (ViewBoardKeybindRules.KeyBindingState state : states) {
-                if (current != null
-                    && current.groupId() != null
-                    && Objects.equals(current.groupId(), state.groupId())) {
+                if (Objects.equals(state.keybindId(), mapping.getName()) || state.mapping().isUnbound()) {
                     continue;
                 }
-
-                if (!Objects.equals(state.keybindId(), mapping.getName())
-                    && !state.ignored()
-                    && ViewBoardConflictHooks.conflictsVisible(mapping, state.mapping())) {
-                    conflicts.add(KeybindTooltips.bindingLabel(state.mapping(), false));
+                boolean sameKey = current != null && Objects.equals(current.effectiveKey(), state.effectiveKey());
+                if (sameKey || ViewBoardConflictHooks.conflictsVisible(mapping, state.mapping())) {
+                    var label = KeybindTooltips.bindingLabel(state.mapping(), state.ignored());
+                    if (state.ignored()) {
+                        label.append(KeybindTooltips.tag(KeybindTooltips.ignored()));
+                    }
+                    otherBindings.add(label);
                 }
             }
+        }
 
-            if (!conflicts.isEmpty()) {
-                lines.add(KeybindTooltips.summary(Component.translatable("viewboard.tooltip.other_bindings"), true));
-                lines.add(KeybindTooltips.joinBindings(conflicts, RULES.config().compactTooltips()));
-            }
-
-        } else if (!ignored) {
+        if (!otherBindings.isEmpty()) {
+            lines.add(KeybindTooltips.summary(Component.translatable("viewboard.tooltip.other_bindings"), collision));
+            lines.add(KeybindTooltips.joinBindings(otherBindings, RULES.config().compactTooltips()));
+        }
+        if (!collision && !ignored) {
             lines.add(KeybindTooltips.secondary(Component.translatable("viewboard.controls.no_conflict")));
         }
 
