@@ -89,6 +89,16 @@ class KeybindModResolverTest {
     }
 
     @Test
+    void attributesTheBundledPonderShortcutToCreateWhenInstalled() {
+        var resolver = new KeybindModResolver(Map.of("create", "Create", "ponder", "Ponder"));
+        resolver.indexLanguage("ponder", new StringReader("{\"key.ponder.ponder\":\"Ponder\"}"), Set.of("key.ponder.ponder"));
+        assertEquals("Create", resolver.resolve("key.ponder.ponder", "key.categories.ponder").orElseThrow());
+        assertEquals("Ponder", resolver.resolve("key.ponder.other", "key.categories.ponder").orElseThrow());
+        var withoutCreate = new KeybindModResolver(Map.of("ponder", "Ponder"));
+        assertEquals("Ponder", withoutCreate.resolve("key.ponder.ponder", "key.categories.ponder").orElseThrow());
+    }
+
+    @Test
     void ignoresMissingAndMalformedResources() throws IOException {
         Path language = temporaryDirectory.resolve("assets/create/lang/en_us.json");
         Files.createDirectories(language.getParent());
