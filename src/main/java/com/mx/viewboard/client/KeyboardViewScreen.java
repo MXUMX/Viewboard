@@ -98,7 +98,8 @@ public final class KeyboardViewScreen extends Screen {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (this.hoveredKey != null) {
-            guiGraphics.renderComponentTooltip(this.font, this.createTooltip(this.hoveredKey.key()), mouseX, mouseY);
+            guiGraphics.renderTooltip(this.font,
+                KeybindTooltips.wrap(this.font, this.createTooltip(this.hoveredKey.key()), this.width), mouseX, mouseY);
         }
     }
 
@@ -253,30 +254,23 @@ public final class KeyboardViewScreen extends Screen {
 
         tooltip.add(Component.literal(key.label()));
         if (summary.states().isEmpty()) {
-            tooltip.add(Component.translatable("viewboard.tooltip.unused"));
+            tooltip.add(KeybindTooltips.secondary(Component.translatable("viewboard.tooltip.unused")));
             return tooltip;
         }
 
-        tooltip.add(Component.translatable(
+        tooltip.add(KeybindTooltips.summary(Component.translatable(
             summary.states().size() == 1 ? "viewboard.tooltip.single" : "viewboard.tooltip.multiple",
-            summary.states().size()));
+            summary.states().size()), summary.conflict()));
 
         for (ViewBoardKeybindRules.KeyBindingState state : summary.states()) {
-            StringBuilder line = new StringBuilder();
-            line.append(Component.translatable(ViewBoardKeybindRules.categoryString(state.mapping())).getString());
-            line.append(" - ");
-            line.append(Component.translatable(state.mapping().getName()).getString());
+            var line = KeybindTooltips.bindingLabel(state.mapping(), state.ignored());
             if (state.ignored()) {
-                line.append(" [");
-                line.append(Component.translatable("viewboard.tooltip.ignored").getString());
-                line.append("]");
+                line.append(KeybindTooltips.tag(KeybindTooltips.ignored()));
             }
             if (state.groupName() != null) {
-                line.append(" [");
-                line.append(Component.translatable("viewboard.tooltip.group", Component.literal(state.groupName())).getString());
-                line.append("]");
+                line.append(KeybindTooltips.tag(KeybindTooltips.group(state.groupName(), state.ignored())));
             }
-            tooltip.add(Component.literal(line.toString()));
+            tooltip.add(line);
         }
 
         return tooltip;

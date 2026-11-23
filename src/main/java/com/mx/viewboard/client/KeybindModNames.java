@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -23,13 +22,11 @@ public final class KeybindModNames {
 
     private KeybindModNames() {}
 
-    public static Component conflictLabel(KeyMapping mapping) {
-        Component owner = LABELS.computeIfAbsent(mapping.getName(), ignored -> Holder.RESOLVER
+    public static Component modName(KeyMapping mapping) {
+        return LABELS.computeIfAbsent(mapping.getName(), ignored -> Holder.RESOLVER
             .resolve(mapping.getName(), ViewBoardKeybindRules.categoryString(mapping))
             .<Component>map(Component::literal)
-            .orElseGet(() -> Component.translatable("viewboard.tooltip.unknown_mod")));
-        return Component.translatable(mapping.getName())
-            .append(Component.literal(" [").append(owner).append("]").withStyle(ChatFormatting.GRAY));
+            .orElseGet(() -> Component.translatable("viewboard.tooltip.unknown_mod"))).copy();
     }
 
     private static KeybindModResolver createResolver() {
