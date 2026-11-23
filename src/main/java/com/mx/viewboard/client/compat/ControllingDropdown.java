@@ -1,4 +1,4 @@
-package com.mx.viewboard.client.compat.controlling;
+package com.mx.viewboard.client.compat;
 
 import com.mx.viewboard.client.ControlsScreenBridge;
 import java.util.ArrayList;
