@@ -89,13 +89,35 @@ class KeybindModResolverTest {
     }
 
     @Test
-    void attributesTheBundledPonderShortcutToCreateWhenInstalled() {
-        var resolver = new KeybindModResolver(Map.of("create", "Create", "ponder", "Ponder"));
-        resolver.indexLanguage("ponder", new StringReader("{\"key.ponder.ponder\":\"Ponder\"}"), Set.of("key.ponder.ponder"));
-        assertEquals("Create", resolver.resolve("key.ponder.ponder", "key.categories.ponder").orElseThrow());
-        assertEquals("Ponder", resolver.resolve("key.ponder.other", "key.categories.ponder").orElseThrow());
-        var withoutCreate = new KeybindModResolver(Map.of("ponder", "Ponder"));
-        assertEquals("Ponder", withoutCreate.resolve("key.ponder.ponder", "key.categories.ponder").orElseThrow());
+    void followsContainerMetadataForAnyBundledLibraryAndAnyKeybind() {
+        var resolver = new KeybindModResolver(Map.of(
+            "host", "Host Mod", "library", "Shared Library", "nested", "Nested Library"));
+        resolver.registerContainer("library", Set.of("host"));
+        resolver.registerContainer("nested", Set.of("library"));
+        resolver.indexLanguage("nested", new StringReader("{\"legacy.action\":\"Action\"}"), Set.of("legacy.action"));
+        assertEquals("Host Mod", resolver.resolve("key.library.action", "").orElseThrow());
+        assertEquals("Host Mod", resolver.resolve("key.nested.other", "").orElseThrow());
+        assertEquals("Host Mod", resolver.resolve("legacy.action", "").orElseThrow());
+        assertEquals("Host Mod", resolver.resolve("legacy.category.action", "Shared Library").orElseThrow());
+    }
+
+    @Test
+    void standaloneLibrariesKeepTheirOwnNamesEvenWhenAConsumerIsInstalled() {
+        var resolver = new KeybindModResolver(Map.of("host", "Host Mod", "library", "Shared Library"));
+        assertEquals("Shared Library", resolver.resolve("key.library.action", "").orElseThrow());
+        assertEquals("Host Mod", resolver.resolve("key.host.action", "").orElseThrow());
+    }
+
+    @Test
+    void ambiguousAndCyclicContainerMetadataDoesNotGuessAnOwner() {
+        var resolver = new KeybindModResolver(Map.of("host", "Host", "other", "Other", "library", "Library"));
+        resolver.registerContainer("library", Set.of("host", "other"));
+        assertEquals("Library", resolver.resolve("key.library.action", "").orElseThrow());
+        var cyclic = new KeybindModResolver(Map.of("a", "A", "b", "B"));
+        cyclic.registerContainer("a", Set.of("b"));
+        cyclic.registerContainer("b", Set.of("a"));
+        assertEquals("A", cyclic.resolve("key.a.action", "").orElseThrow());
+        assertEquals("B", cyclic.resolve("key.b.action", "").orElseThrow());
     }
 
     @Test
