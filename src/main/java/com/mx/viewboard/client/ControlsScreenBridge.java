@@ -153,15 +153,15 @@ public final class ControlsScreenBridge {
     public static Component createTooltip(KeyMapping mapping, boolean collision, List<ViewBoardKeybindRules.KeyBindingState> states) {
         List<Component> lines = new ArrayList<>();
 
-        lines.add(Component.translatable(mapping.getName()));
+        boolean ignored = ViewBoardConflictHooks.isIgnored(mapping);
+        lines.add(KeybindTooltips.bindingLabel(mapping, ignored));
 
-        if (ViewBoardConflictHooks.isIgnored(mapping)) {
-            lines.add(Component.translatable("viewboard.tooltip.ignored"));
+        if (ignored) {
+            lines.add(KeybindTooltips.ignored());
         }
 
         RULES.groupFor(mapping).ifPresent(group ->
-            lines.add(Component.translatable("viewboard.tooltip.group",
-                Component.literal(group.name())))
+            lines.add(KeybindTooltips.group(group.name(), ignored))
         );
 
         if (collision) {
@@ -181,7 +181,7 @@ public final class ControlsScreenBridge {
                 if (!Objects.equals(state.keybindId(), mapping.getName())
                     && !state.ignored()
                     && ViewBoardConflictHooks.conflictsVisible(mapping, state.mapping())) {
-                    conflicts.add(KeybindModNames.conflictLabel(state.mapping()));
+                    conflicts.add(KeybindTooltips.bindingLabel(state.mapping(), false));
                 }
             }
 
@@ -189,16 +189,16 @@ public final class ControlsScreenBridge {
                 MutableComponent joined = Component.empty();
 
                 for (int i = 0; i < conflicts.size(); i++) {
-                    if (i > 0) joined.append(", ");
+                    if (i > 0) joined.append(KeybindTooltips.secondary(Component.literal(", ")));
                     joined.append(conflicts.get(i));
                 }
 
-                lines.add(Component.translatable(
-                    "controls.keybinds.duplicateKeybinds", joined));
+                lines.add(KeybindTooltips.summary(Component.translatable(
+                    "controls.keybinds.duplicateKeybinds", joined), true));
             }
 
         } else {
-            lines.add(Component.translatable("viewboard.controls.no_conflict"));
+            lines.add(KeybindTooltips.secondary(Component.translatable("viewboard.controls.no_conflict")));
         }
 
         MutableComponent tooltip = Component.empty();
