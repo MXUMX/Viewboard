@@ -19,9 +19,9 @@ public final class KeyboardGeometry {
     }
 
     public static Placement fit(Bounds bounds, int screenWidth, int contentTop, int contentBottom) {
-        float availableWidth = Math.max(1, screenWidth - 44.0F);
-        float availableHeight = Math.max(1, contentBottom - contentTop - 6.0F);
-        int unitSize = Math.max(1, (int) Math.floor(Math.min(
+        float availableWidth = Math.max(1, screenWidth - 48.0F);
+        float availableHeight = Math.max(1, contentBottom - contentTop);
+        int unitSize = Math.max(0, (int) Math.floor(Math.min(
             availableWidth / bounds.width(), availableHeight / bounds.height())));
         float originX = (screenWidth - bounds.width() * unitSize) / 2.0F - bounds.minX() * unitSize;
         float originY = contentTop + (contentBottom - contentTop - bounds.height() * unitSize) / 2.0F

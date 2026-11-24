@@ -20,4 +20,13 @@ public abstract class ControlsTooltipLayerMixin {
             ViewBoardClientEvents.renderControlsOverlays(screen, graphics, mouseX, mouseY);
         }
     }
+    @Inject(method = "renderWithTooltipAndSubtitles", at = @At("HEAD"))
+    private void viewboard$beginTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        com.mx.viewboard.client.tooltip.ViewBoardPopup.beginFrame((Screen) (Object) this, mouseX, mouseY);
+    }
+
+    @Inject(method = "renderWithTooltipAndSubtitles", at = @At("TAIL"))
+    private void viewboard$finishTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        com.mx.viewboard.client.tooltip.ViewBoardPopup.render((Screen) (Object) this, graphics, mouseX, mouseY);
+    }
 }
