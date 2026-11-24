@@ -1,0 +1,48 @@
+package com.mx.viewboard.client.tooltip;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PopupViewportTest {
+    @Test
+    void staysInsideScaledViewportAtEveryPointerEdge() {
+        for (int width : new int[] {240, 320, 480, 640, 960, 1920}) {
+            for (int height : new int[] {180, 240, 480, 1080}) {
+                for (int x : new int[] {0, width / 2, width - 1}) {
+                    for (int y : new int[] {0, height / 2, height - 1}) {
+                        for (int rows : new int[] {1, 12, 100}) {
+                            var plan = PopupViewport.fit(width, height, x, y,
+                                Math.min(280, PopupViewport.wrapWidth(width)), 1, rows, 10).orElseThrow();
+                            var box = plan.bounds();
+                            assertTrue(box.x() >= 8 && box.x() + box.width() <= width - 8);
+                            assertTrue(box.y() >= 8 && box.y() + box.height() <= height - 8);
+                            assertTrue(plan.bodyTop() >= box.y() + 6);
+                            assertTrue(plan.bodyBottom() <= box.y() + box.height() - 6);
+                            assertEquals(rows, plan.maxScroll() + plan.visibleLines());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void scrollsTallContentAndClampsAfterResize() {
+        var small = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10).orElseThrow();
+        assertTrue(small.maxScroll() > 0);
+        assertEquals(0, small.clampScroll(-99));
+        assertEquals(small.maxScroll(), small.clampScroll(999));
+        var large = PopupViewport.fit(960, 1400, 400, 400, 280, 1, 100, 10).orElseThrow();
+        assertEquals(0, large.maxScroll());
+        assertEquals(0, large.clampScroll(small.maxScroll()));
+    }
+
+    @Test
+    void hidesWhenThereIsNoRoomForAReadableTitleAndBody() {
+        assertTrue(PopupViewport.fit(120, 300, 60, 150, 80, 1, 1, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 65, 160, 20, 280, 1, 100, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 180, 160, 20, 280, 15, 100, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 180, 160, 20, 400, 1, 1, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 180, 160, 20, 280, 1, 0, 10).isEmpty());
+    }
+}

@@ -30,9 +30,15 @@ class KeyboardGeometryTest {
                 float end = placement.originY() + bounds.maxY() * placement.unitSize();
                 assertEquals(width / 2.0F, (left + right) / 2, 0.5F);
                 assertEquals(270.0F, (top + end) / 2, 0.5F);
-                assertTrue(left >= 21.5F && right <= width - 21.5F);
-                assertTrue(top >= 92.5F && end <= 447.5F);
+                assertTrue(left >= 23.5F && right <= width - 23.5F);
+                assertTrue(top >= 89.5F && end <= 450.5F);
             }
         }
+    }
+
+    @Test
+    void declinesToRenderWhenEvenOneLayoutUnitCannotFit() {
+        var bounds = new KeyboardGeometry.Bounds(-0.2F, -0.2F, 27.6F, 15.6F);
+        assertEquals(0, KeyboardGeometry.fit(bounds, 70, 90, 95).unitSize());
     }
 }

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Tooltip.class)
 public abstract class ViewBoardTooltipMixin {
     @Inject(method = "toCharSequence", at = @At("HEAD"), cancellable = true)
-    private void viewboard$wrapOwnedTooltip(Minecraft minecraft, CallbackInfoReturnable<List<FormattedCharSequence>> cir) {
+    private void viewboard$queueOwnedTooltip(Minecraft minecraft, CallbackInfoReturnable<List<FormattedCharSequence>> cir) {
         var lines = KeybindTooltips.ownedTooltipLines((Tooltip) (Object) this, minecraft);
         if (lines != null) {
             cir.setReturnValue(lines);
