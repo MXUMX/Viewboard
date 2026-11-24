@@ -45,4 +45,39 @@ class PopupViewportTest {
         assertTrue(PopupViewport.fit(320, 180, 160, 20, 400, 1, 1, 10).isEmpty());
         assertTrue(PopupViewport.fit(320, 180, 160, 20, 280, 1, 0, 10).isEmpty());
     }
+
+    @Test
+    void addsBlankRowOnlyWhenTheEntireTooltipStillFits() {
+        for (int lineHeight : new int[] {9, 10, 12, 18}) {
+            int titleLines = 2;
+            int bodyLines = 7;
+            int exactHeight = 2 * PopupViewport.MARGIN + 2 * PopupViewport.PADDING
+                + (titleLines + bodyLines + 1) * lineHeight + PopupViewport.GAP;
+            var spaced = PopupViewport.fit(320, exactHeight, 319, exactHeight - 1,
+                280, titleLines, bodyLines, lineHeight, true).orElseThrow();
+            var tight = PopupViewport.fit(320, exactHeight - 1, 319, exactHeight - 2,
+                280, titleLines, bodyLines, lineHeight, true).orElseThrow();
+            var plain = PopupViewport.fit(320, exactHeight, 319, exactHeight - 1,
+                280, titleLines, bodyLines, lineHeight).orElseThrow();
+            assertEquals(PopupViewport.PADDING + titleLines * lineHeight + PopupViewport.GAP + lineHeight,
+                spaced.bodyTop() - spaced.bounds().y());
+            assertEquals(PopupViewport.PADDING + titleLines * lineHeight + PopupViewport.GAP,
+                tight.bodyTop() - tight.bounds().y());
+            assertEquals(plain.bounds().height() + lineHeight, spaced.bounds().height());
+            assertEquals(bodyLines, spaced.visibleLines());
+            assertEquals(bodyLines, tight.visibleLines());
+            assertEquals(0, spaced.maxScroll());
+            assertEquals(0, tight.maxScroll());
+            assertEquals(PopupViewport.MARGIN, spaced.bounds().y());
+            assertEquals(exactHeight - PopupViewport.MARGIN, spaced.bounds().y() + spaced.bounds().height());
+        }
+    }
+
+    @Test
+    void omitsBlankRowOnScrollablePopupsWithoutReducingVisibleContent() {
+        var plain = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10).orElseThrow();
+        var requested = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10, true).orElseThrow();
+        assertEquals(plain, requested);
+    }
+
 }
