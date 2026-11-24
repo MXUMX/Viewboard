@@ -5,8 +5,9 @@ import java.util.Optional;
 /** All dimensions are logical GUI pixels, after Minecraft applies its GUI scale. */
 public final class PopupViewport {
     public static final int MARGIN = 8;
-    public static final int PADDING = 6;
-    public static final int GAP = 4;
+    // Native tooltips use 3px padding with a 1px outer frame.
+    public static final int PADDING = 4;
+    public static final int GAP = 2;
     private PopupViewport() {}
 
     public static int wrapWidth(int screenWidth) {
