@@ -3,7 +3,6 @@ package com.mx.viewboard.client;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import com.mx.viewboard.client.keybind.ViewBoardConflictHooks;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
@@ -12,7 +11,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 
 public final class ControlsScreenBridge {
     private static final ViewBoardKeybindRules RULES = ViewBoardKeybindRules.getInstance();
@@ -124,7 +122,15 @@ public final class ControlsScreenBridge {
     }
 
     public static void applyButtonPresentation(KeyBindsScreen screen, KeyMapping mapping, Button changeButton, boolean collision, List<ViewBoardKeybindRules.KeyBindingState> states) {
-        changeButton.setTooltip(KeybindTooltips.createTooltip(createTooltip(mapping, collision, states)));
+        if (screen.selectedKey != null) {
+            changeButton.setTooltip(null);
+            if (screen.selectedKey == mapping) {
+                com.mx.viewboard.client.tooltip.ViewBoardPopup.noteBinding(screen, mapping.getName(), changeButton);
+            }
+        } else {
+            changeButton.setTooltip(KeybindTooltips.createTooltip(KeybindTooltips.forMapping(mapping, states),
+                screen, changeButton, mapping.getName()));
+        }
 
         if (screen.selectedKey == mapping) {
             changeButton.setMessage(Component.literal("> ")
@@ -150,61 +156,7 @@ public final class ControlsScreenBridge {
     }
 
     public static Component createTooltip(KeyMapping mapping, boolean collision, List<ViewBoardKeybindRules.KeyBindingState> states) {
-        List<Component> lines = new ArrayList<>();
-
-        boolean ignored = ViewBoardConflictHooks.isIgnored(mapping);
-        lines.add(KeybindTooltips.bindingLabel(mapping, false));
-
-        MutableComponent status = Component.empty();
-        if (ignored) {
-            status.append(KeybindTooltips.ignored());
-        }
-        RULES.groupFor(mapping).ifPresent(group -> {
-            if (ignored) status.append(KeybindTooltips.secondary(Component.literal(" · ")));
-            status.append(KeybindTooltips.group(group.name(), false));
-        });
-        if (!status.getSiblings().isEmpty()) {
-            lines.add(status);
-        }
-
-        List<Component> otherBindings = new ArrayList<>();
-        ViewBoardKeybindRules.KeyBindingState current = states.stream()
-            .filter(state -> Objects.equals(state.keybindId(), mapping.getName()))
-            .findFirst()
-            .orElse(null);
-
-        if (!mapping.isUnbound()) {
-            for (ViewBoardKeybindRules.KeyBindingState state : states) {
-                if (Objects.equals(state.keybindId(), mapping.getName()) || state.mapping().isUnbound()) {
-                    continue;
-                }
-                boolean sameKey = current != null && Objects.equals(current.effectiveKey(), state.effectiveKey());
-                if (sameKey || ViewBoardConflictHooks.conflictsVisible(mapping, state.mapping())) {
-                    var label = KeybindTooltips.bindingLabel(state.mapping(), state.ignored());
-                    if (state.ignored()) {
-                        label.append(KeybindTooltips.tag(KeybindTooltips.ignored()));
-                    }
-                    otherBindings.add(label);
-                }
-            }
-        }
-
-        if (!otherBindings.isEmpty()) {
-            lines.add(KeybindTooltips.summary(Component.translatable("viewboard.tooltip.other_bindings"), collision));
-            lines.add(KeybindTooltips.joinBindings(otherBindings, RULES.config().compactTooltips()));
-        }
-        if (!collision && !ignored) {
-            lines.add(KeybindTooltips.secondary(Component.translatable("viewboard.controls.no_conflict")));
-        }
-
-        MutableComponent tooltip = Component.empty();
-
-        for (int i = 0; i < lines.size(); i++) {
-            if (i > 0) tooltip.append("\n");
-            tooltip.append(lines.get(i));
-        }
-
-        return tooltip;
+        return KeybindTooltips.forMapping(mapping, states).message();
     }
 
     public static KeyMapping mappingField(Object entry) throws ReflectiveOperationException {

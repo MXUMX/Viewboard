@@ -1,73 +1,133 @@
 package com.mx.viewboard.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mx.viewboard.client.keybind.SerializedKey;
+import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
+import com.mx.viewboard.client.tooltip.PopupViewport;
+import com.mx.viewboard.client.tooltip.ViewBoardPopup;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 
-/** A restrained, shared palette for controls and Keyboard View hover tooltips. */
+/** One content builder and restrained palette for both keybinding hover surfaces. */
 public final class KeybindTooltips {
-    private static final Map<Tooltip, Component> OWNED_TOOLTIPS = new WeakHashMap<>();
+    private static final Map<Tooltip, OwnedTooltip> OWNED_TOOLTIPS = new WeakHashMap<>();
     private static final int TEXT = 0xE6E8EC;
     private static final int SECONDARY = 0xADB4BF;
-    private static final int IGNORED = 0x9DA5AF;
+    private static final int IGNORED = 0xB8BEC8;
     private static final int GROUP = 0xB7C5D8;
     private static final int CONFLICT = 0xE3B4AB;
 
     private KeybindTooltips() {}
 
+    public record Content(Component title, List<Component> body) {
+        public Component message() {
+            MutableComponent message = title.copy();
+            for (Component line : body) message.append("\n").append(line);
+            return message;
+        }
+    }
+
+    public static Content forMapping(KeyMapping mapping, List<ViewBoardKeybindRules.KeyBindingState> states) {
+        var current = states.stream().filter(state -> state.keybindId().equals(mapping.getName())).findFirst();
+        if (current.isEmpty()) return new Content(mapping.getTranslatedKeyMessage(), List.of(bindingLabel(mapping, false)));
+        var key = current.get().effectiveKey();
+        return forKey(key, key.isUnknown() ? List.of(current.get()) : states);
+    }
+
+    public static Content forKey(SerializedKey key, List<ViewBoardKeybindRules.KeyBindingState> states) {
+        var matching = states.stream().filter(state -> state.effectiveKey().equals(key))
+            .sorted(Comparator.comparing(ViewBoardKeybindRules.KeyBindingState::ignored)
+                .thenComparing(state -> KeybindModNames.modName(state.mapping()).getString(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(state -> Component.translatable(state.keybindId()).getString(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(ViewBoardKeybindRules.KeyBindingState::keybindId))
+            .toList();
+        List<Component> body = new ArrayList<>();
+        if (matching.isEmpty()) {
+            body.add(secondary(Component.translatable("viewboard.tooltip.unused")));
+        } else {
+            if (matching.size() > 1) {
+                var summary = ViewBoardKeybindRules.summarizeBindings(matching).get(key);
+                body.add(summary(Component.translatable("viewboard.tooltip.multiple", matching.size()),
+                    summary != null && summary.conflict()));
+            }
+            var labels = matching.stream().map(state -> {
+                var label = bindingLabel(state.mapping(), state.ignored());
+                if (!state.effectiveModifier().name().equals("NONE")) {
+                    label.append(secondary(Component.literal(" ("))
+                        .append(state.effectiveModifier().getCombinedName(key.toInputKey(), () -> key.toInputKey().getDisplayName()))
+                        .append(")"));
+                }
+                if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
+                    .append(group(state.groupName(), false));
+                return (Component) label;
+            }).toList();
+            body.add(joinBindings(labels, ViewBoardKeybindRules.getInstance().config().compactTooltips()));
+        }
+        Component title = key.type() == InputConstants.Type.MOUSE && key.value() >= 0 && key.value() < 5
+            ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + key.value()), key.value() + 1)
+            : key.toInputKey().getDisplayName();
+        return new Content(title.copy().withStyle(style -> style.withColor(TEXT).withBold(false)), List.copyOf(body));
+    }
+
     public static List<FormattedCharSequence> wrap(Font font, List<Component> lines, int screenWidth) {
-        int width = Math.max(1, Math.min(320, screenWidth - 24));
+        int width = Math.max(1, PopupViewport.wrapWidth(screenWidth));
         return lines.stream().flatMap(line -> font.split(line, width).stream()).toList();
     }
 
-    public static Tooltip createTooltip(Component message) {
-        Tooltip tooltip = Tooltip.create(message);
-        OWNED_TOOLTIPS.put(tooltip, message);
+    public static Tooltip createTooltip(Content content, Screen screen, Button button, String id) {
+        ViewBoardPopup.updateSource(screen, id, button);
+        Tooltip tooltip = Tooltip.create(content.message());
+        // Values must not strongly retain the button that owns the weak map's tooltip key.
+        OWNED_TOOLTIPS.put(tooltip, new OwnedTooltip(content, new WeakReference<>(screen), new WeakReference<>(button), id));
         return tooltip;
     }
 
     public static List<FormattedCharSequence> ownedTooltipLines(Tooltip tooltip, Minecraft minecraft) {
-        Component message = OWNED_TOOLTIPS.get(tooltip);
-        return message == null ? null : wrap(minecraft.font, List.of(message), minecraft.getWindow().getGuiScaledWidth());
+        OwnedTooltip owned = OWNED_TOOLTIPS.get(tooltip);
+        if (owned == null) return null;
+        Screen screen = owned.screen().get();
+        Button button = owned.button().get();
+        if (screen != null && button != null && minecraft.screen == screen) {
+            ViewBoardPopup.offer(screen, owned.id(), owned.content(), ViewBoardPopup.bounds(button));
+        }
+        // The common foreground renderer owns drawing; native hover timing/narration stay intact.
+        return List.of();
     }
 
     public static MutableComponent joinBindings(List<Component> bindings, boolean compact) {
         MutableComponent joined = Component.empty();
         for (int i = 0; i < bindings.size(); i++) {
-            if (i > 0) {
-                joined.append(secondary(Component.literal(compact ? ", " : "\n")));
-            }
+            if (i > 0) joined.append(secondary(Component.literal(compact ? ", " : "\n")));
             joined.append(bindings.get(i));
         }
         return joined;
     }
 
     public static MutableComponent bindingLabel(KeyMapping mapping, boolean ignored) {
-        return Component.translatable(mapping.getName())
-            .withStyle(style -> style.withColor(ignored ? IGNORED : TEXT).withItalic(ignored).withBold(false))
-            .append(Component.literal(" [").append(KeybindModNames.modName(mapping)).append("]")
-                .withStyle(style -> style.withColor(ignored ? IGNORED : SECONDARY).withItalic(ignored).withBold(false)));
-    }
-
-    public static MutableComponent ignored() {
-        return Component.translatable("viewboard.tooltip.ignored")
-            .withStyle(style -> style.withColor(IGNORED).withItalic(true).withBold(false));
+        return Component.empty()
+            .append(Component.literal("[").append(KeybindModNames.modName(mapping)).append("] ")
+                .withStyle(style -> style.withColor(GROUP).withItalic(false).withBold(false).withStrikethrough(false)))
+            .append(Component.translatable(mapping.getName())
+                .withStyle(style -> style.withColor(ignored ? IGNORED : TEXT).withItalic(ignored)
+                    .withBold(false).withStrikethrough(ignored)));
     }
 
     public static MutableComponent group(String name, boolean ignored) {
         return Component.translatable("viewboard.tooltip.group", Component.literal(name))
-            .withStyle(style -> style.withColor(ignored ? IGNORED : GROUP));
-    }
-
-    public static MutableComponent tag(Component text) {
-        return secondary(Component.literal(" [").append(text).append("]"));
+            .withStyle(style -> style.withColor(GROUP).withBold(false).withItalic(false).withStrikethrough(false));
     }
 
     public static MutableComponent secondary(MutableComponent text) {
@@ -77,4 +137,6 @@ public final class KeybindTooltips {
     public static MutableComponent summary(MutableComponent text, boolean conflict) {
         return text.withStyle(style -> style.withColor(conflict ? CONFLICT : SECONDARY));
     }
+
+    private record OwnedTooltip(Content content, WeakReference<Screen> screen, WeakReference<Button> button, String id) {}
 }
