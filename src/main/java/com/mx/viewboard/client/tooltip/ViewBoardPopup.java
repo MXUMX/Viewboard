@@ -126,13 +126,15 @@ public final class ViewBoardPopup {
         int naturalWidth = Math.max(96, Math.max(title.stream().mapToInt(font::width).max().orElse(0),
             body.stream().mapToInt(font::width).max().orElse(0)));
         state.plan = PopupViewport.fit(screen.width, screen.height, state.anchorX, state.anchorY,
-            naturalWidth, title.size(), body.size(), font.lineHeight + 1).orElse(null);
+            naturalWidth, title.size(), body.size(), font.lineHeight + 1,
+            state.active.content().body().size() > 1).orElse(null);
         if (state.plan == null) return;
         if (state.plan.maxScroll() > 0) {
             int footerWidth = font.width(Component.translatable("viewboard.tooltip.scroll", body.size(), body.size(), body.size()));
             int width = Math.max(naturalWidth, Math.min(wrapWidth, footerWidth));
             state.plan = PopupViewport.fit(screen.width, screen.height, state.anchorX, state.anchorY,
-                width, title.size(), body.size(), font.lineHeight + 1).orElseThrow();
+                width, title.size(), body.size(), font.lineHeight + 1,
+                state.active.content().body().size() > 1).orElseThrow();
         }
         state.offset = state.plan.clampScroll(state.offset);
         draw(graphics, font, title, body, state);
