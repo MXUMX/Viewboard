@@ -113,8 +113,10 @@ The following defaults preserve the full mod experience:
 `compactTooltips` applies to both controls and Keyboard View hover popups. The default,
 `false`, starts each keybind on its own row. Set it to `true` for a comma-separated list.
 Long entries wrap only when they exceed the available tooltip width. Both pages show
-`[Mod] Keybind` with the same group details. Ignored keybind names appear last,
-light gray and struck through; mod names and group details remain unobstructed.
+`[Mod] Keybind` with the same group details. Ignored bindings appear last with a
+muted `(conflicts ignored)` note at the end of the row. Their names retain normal
+text styling: ignoring a binding excludes its conflicts from checks and does not
+disable the keybind.
 Tall popups scroll with the mouse wheel while hovering the key or popup. Their
 bounds use the current scaled GUI viewport; popups hide if that viewport cannot
 fit a readable title and body. After rebinding, leave and re-enter the key button
