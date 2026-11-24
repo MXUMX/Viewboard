@@ -8,9 +8,7 @@ import com.mx.viewboard.client.layout.KeyboardGeometry;
 import com.mx.viewboard.client.layout.KeyboardViewModel;
 import com.mx.viewboard.client.layout.VisualKey;
 import com.mx.viewboard.client.layout.VisualSection;
-import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -94,13 +92,15 @@ public final class KeyboardViewScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 8, COLOR_TEXT_LIGHT);
         guiGraphics.drawCenteredString(this.font, Component.translatable("viewboard.screen.subtitle"), this.width / 2, 18, COLOR_TEXT_SUBTLE);
         int legendBottom = this.renderLegend(guiGraphics, 64);
-        this.renderKeyboard(guiGraphics, mouseX, mouseY, legendBottom + 10, this.height - 54);
+        this.renderKeyboard(guiGraphics, mouseX, mouseY, legendBottom + 12, this.height - 46);
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (this.hoveredKey != null) {
-            guiGraphics.renderTooltip(this.font,
-                KeybindTooltips.wrap(this.font, this.createTooltip(this.hoveredKey.key()), this.width), mouseX, mouseY);
+            var hovered = this.hoveredKey;
+            com.mx.viewboard.client.tooltip.ViewBoardPopup.offer(this, hovered.key().id(),
+                KeybindTooltips.forKey(hovered.key().key(), this.rules.collectBindingStates()),
+                new com.mx.viewboard.client.tooltip.PopupViewport.Rect(hovered.x(), hovered.y(), hovered.width(), hovered.height()));
         }
     }
 
@@ -162,6 +162,7 @@ public final class KeyboardViewScreen extends Screen {
     private void renderKeyboard(GuiGraphics guiGraphics, int mouseX, int mouseY, int contentTop, int contentBottom) {
         var placement = KeyboardGeometry.fit(this.viewModel.bounds(), this.width, contentTop, contentBottom);
         int unitSize = placement.unitSize();
+        if (unitSize == 0) return;
         int startX = placement.originX();
         int startY = placement.originY();
 
@@ -251,39 +252,6 @@ public final class KeyboardViewScreen extends Screen {
             return Component.translatable("viewboard.mouse." + key.key().value());
         }
         return Component.literal(key.label());
-    }
-
-    private List<Component> createTooltip(VisualKey key) {
-        List<Component> tooltip = new ArrayList<>();
-        ViewBoardKeybindRules.KeyUsageSummary summary = this.rules.usageFor(key.key().toInputKey());
-
-        tooltip.add(!key.custom() && key.key().type() == InputConstants.Type.MOUSE
-            ? Component.translatable("viewboard.tooltip.mouse_button", keyLabel(key), key.key().value() + 1)
-            : keyLabel(key));
-        if (summary.states().isEmpty()) {
-            tooltip.add(KeybindTooltips.secondary(Component.translatable("viewboard.tooltip.unused")));
-            return tooltip;
-        }
-
-        if (summary.states().size() > 1) {
-            tooltip.add(KeybindTooltips.summary(Component.translatable(
-                "viewboard.tooltip.multiple", summary.states().size()), summary.conflict()));
-        }
-
-        List<Component> bindings = new ArrayList<>();
-        for (ViewBoardKeybindRules.KeyBindingState state : summary.states()) {
-            var line = KeybindTooltips.bindingLabel(state.mapping(), state.ignored());
-            if (state.ignored()) {
-                line.append(KeybindTooltips.tag(KeybindTooltips.ignored()));
-            }
-            if (state.groupName() != null) {
-                line.append(KeybindTooltips.tag(KeybindTooltips.group(state.groupName(), state.ignored())));
-            }
-            bindings.add(line);
-        }
-        tooltip.add(KeybindTooltips.joinBindings(bindings, this.rules.config().compactTooltips()));
-
-        return tooltip;
     }
 
     private record LegendItem(int color, Component text) {
