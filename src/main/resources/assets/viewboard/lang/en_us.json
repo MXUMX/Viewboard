@@ -81,5 +81,5 @@
   "viewboard.tooltip.ignored": "Ignored",
   "viewboard.tooltip.group": "Group: %s",
   "viewboard.tooltip.scroll": "Scroll: %s–%s / %s",
-  "viewboard.tooltip.conflicts_ignored": "conflicts ignored"
+  "viewboard.tooltip.ignored_section": "Ignored:"
 }
