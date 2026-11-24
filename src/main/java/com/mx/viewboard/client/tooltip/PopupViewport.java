@@ -34,14 +34,15 @@ public final class PopupViewport {
         int footer = scrollable ? lineHeight + GAP : 0;
         int rows = Math.min(bodyLines, Math.max(0, (available - footer) / lineHeight));
         if (rows < (scrollable ? 2 : 1)) return Optional.empty();
-        int textWidth = Math.max(40, naturalWidth);
+        int textWidth = Math.max(1, naturalWidth);
         int width = textWidth + 2 * PADDING + (scrollable ? 8 : 0);
         int height = 2 * PADDING + titleLines * lineHeight + gap + rows * lineHeight + footer;
-        int x = mouseX + 12;
-        if (x + width > screenWidth - MARGIN) x = mouseX - 12 - width;
+        // Native Minecraft positions the text 12px right and 12px above the pointer.
+        // Bounds also include the native frame/shadow so screen-edge clamping stays safe.
+        int x = mouseX + 12 - PADDING;
+        if (x + width > screenWidth - MARGIN) x = mouseX - 12 - width + PADDING;
         x = Math.max(MARGIN, Math.min(x, screenWidth - MARGIN - width));
-        int y = mouseY + 12;
-        if (y + height > screenHeight - MARGIN) y = mouseY - 12 - height;
+        int y = mouseY - 12 - PADDING;
         y = Math.max(MARGIN, Math.min(y, screenHeight - MARGIN - height));
         return Optional.of(new Plan(new Rect(x, y, width, height), y + PADDING + titleLines * lineHeight + gap,
             rows, bodyLines - rows, textWidth, lineHeight));
