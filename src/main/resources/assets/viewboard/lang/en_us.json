@@ -81,5 +81,10 @@
   "viewboard.tooltip.ignored": "Ignored",
   "viewboard.tooltip.group": "Group: %s",
   "viewboard.tooltip.scroll": "Scroll: %s–%s / %s",
-  "viewboard.tooltip.ignored_section": "Ignored:"
+  "viewboard.tooltip.ignored_section": "Ignored:",
+  "viewboard.key.keyboard.world.1": "International Key 1 (W1)",
+  "viewboard.key.keyboard.world.2": "International Key 2 (W2)",
+  "viewboard.key.keyboard_code": "Key %s",
+  "viewboard.key.scancode": "Scan Code %s",
+  "viewboard.key.mouse_code": "Mouse %s"
 }
