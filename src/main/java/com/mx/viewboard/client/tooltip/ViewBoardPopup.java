@@ -21,7 +21,6 @@ import net.minecraft.util.FormattedCharSequence;
 public final class ViewBoardPopup {
     private static final Map<Screen, State> STATES = new WeakHashMap<>();
     private static WeakReference<Screen> lastScreen = new WeakReference<>(null);
-    private static final long CROSSING_GRACE_NANOS = 180_000_000L;
     private ViewBoardPopup() {}
 
     public static boolean supports(Screen screen) {
@@ -93,7 +92,7 @@ public final class ViewBoardPopup {
         if (!state.plan.bounds().contains(mouseX, mouseY) && !state.active.source().contains(mouseX, mouseY)) return false;
         int step = Math.max(1, (int) Math.ceil(Math.abs(delta) * 3));
         state.offset = state.plan.clampScroll(state.offset + (delta > 0 ? -step : step));
-        state.lastHover = System.nanoTime();
+        state.hover.touch(System.nanoTime());
         return true;
     }
 
@@ -102,19 +101,20 @@ public final class ViewBoardPopup {
         State state = STATES.get(screen);
         if (state == null || (screen instanceof KeyBindsScreen controls && controls.selectedKey != null)) return;
         long now = System.nanoTime();
-        boolean overPopup = state.plan != null && state.plan.bounds().contains(mouseX, mouseY);
-        if (state.pending != null && (!overPopup || state.active == null || state.active.id().equals(state.pending.id()))) {
+        var source = state.active == null ? null : state.active.source();
+        if (state.pending != null && state.active != null && state.pending.id().equals(state.active.id())) {
+            source = state.pending.source(); // The hovered button may have moved after a resize or list update.
+        }
+        var action = state.hover.update(mouseX, mouseY, source,
+            state.plan == null ? null : state.plan.bounds(),
+            state.plan != null && state.plan.maxScroll() > 0, state.pending != null, now);
+        if (action == PopupHover.Action.FOLLOW) {
             if (state.active == null || !state.active.id().equals(state.pending.id())
                 || !state.active.content().equals(state.pending.content())) {
                 state.offset = 0;
-                state.anchorX = mouseX;
-                state.anchorY = mouseY;
             }
             state.active = state.pending;
-            state.lastHover = now;
-        } else if (overPopup) {
-            state.lastHover = now;
-        } else if (now - state.lastHover > CROSSING_GRACE_NANOS) {
+        } else if (action == PopupHover.Action.HIDE) {
             state.clear();
         }
         if (state.active == null) return;
@@ -124,16 +124,16 @@ public final class ViewBoardPopup {
         List<FormattedCharSequence> title = font.split(state.active.content().title(), wrapWidth);
         List<FormattedCharSequence> body = state.active.content().body().stream()
             .flatMap(line -> font.split(line, wrapWidth).stream()).toList();
-        int naturalWidth = Math.max(96, Math.max(title.stream().mapToInt(font::width).max().orElse(0),
+        int naturalWidth = Math.max(1, Math.max(title.stream().mapToInt(font::width).max().orElse(0),
             body.stream().mapToInt(font::width).max().orElse(0)));
-        state.plan = PopupViewport.fit(screen.width, screen.height, state.anchorX, state.anchorY,
+        state.plan = PopupViewport.fit(screen.width, screen.height, state.hover.anchorX(), state.hover.anchorY(),
             naturalWidth, title.size(), body.size(), font.lineHeight + 1,
             state.active.content().body().size() > 1).orElse(null);
         if (state.plan == null) return;
         if (state.plan.maxScroll() > 0) {
             int footerWidth = font.width(Component.translatable("viewboard.tooltip.scroll", body.size(), body.size(), body.size()));
             int width = Math.max(naturalWidth, Math.min(wrapWidth, footerWidth));
-            state.plan = PopupViewport.fit(screen.width, screen.height, state.anchorX, state.anchorY,
+            state.plan = PopupViewport.fit(screen.width, screen.height, state.hover.anchorX(), state.hover.anchorY(),
                 width, title.size(), body.size(), font.lineHeight + 1,
                 state.active.content().body().size() > 1).orElseThrow();
         }
@@ -184,14 +184,14 @@ public final class ViewBoardPopup {
     private record Candidate(String id, KeybindTooltips.Content content, PopupViewport.Rect source) {}
     private static final class State {
         private final RebindHoverGate gate = new RebindHoverGate();
+        private final PopupHover hover = new PopupHover();
         private final Map<String, WeakReference<Button>> sources = new HashMap<>();
         private WeakReference<Button> blockedButton = new WeakReference<>(null);
         private String blockedId;
         private Candidate pending;
         private Candidate active;
         private PopupViewport.Plan plan;
-        private int mouseX, mouseY, anchorX, anchorY, offset;
-        private long lastHover;
-        private void clear() { active = null; pending = null; plan = null; offset = 0; }
+        private int mouseX, mouseY, offset;
+        private void clear() { active = null; pending = null; plan = null; offset = 0; hover.reset(); }
     }
 }
