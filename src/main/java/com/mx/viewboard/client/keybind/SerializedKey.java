@@ -3,6 +3,7 @@ package com.mx.viewboard.client.keybind;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
+import net.minecraft.locale.Language;
 
 public record SerializedKey(InputConstants.Type type, int value) {
     public static SerializedKey fromInputKey(InputConstants.Key key) {
@@ -40,16 +41,35 @@ public record SerializedKey(InputConstants.Type type, int value) {
         return this.toInputKey().equals(InputConstants.UNKNOWN);
     }
 
-    public String displayLabel() {
-        return simplifyLabel(this.toInputKey().getDisplayName());
+    /** Preserve native/localized names, but never show a blank or untranslated key identifier. */
+    public Component displayName() {
+        InputConstants.Key key = this.toInputKey();
+        Component nativeName = key.getDisplayName();
+        String text = nativeName.getString();
+        if (!text.isBlank() && (!text.equals(key.getName()) || Language.getInstance().has(key.getName()))) {
+            return nativeName;
+        }
+
+        // GLFW may return whitespace even when Minecraft has a proper localized name.
+        if (Language.getInstance().has(key.getName())) {
+            Component translatedName = Component.translatable(key.getName());
+            if (!translatedName.getString().isBlank()) return translatedName;
+        }
+        String fallbackKey = "viewboard." + key.getName();
+        if (Language.getInstance().has(fallbackKey)) {
+            Component namedFallback = Component.translatable(fallbackKey);
+            if (!namedFallback.getString().isBlank()) return namedFallback;
+        }
+        Component codeFallback = switch (this.type) {
+            case KEYSYM -> Component.translatable("viewboard.key.keyboard_code", this.value);
+            case SCANCODE -> Component.translatable("viewboard.key.scancode", this.value);
+            case MOUSE -> Component.translatable("viewboard.key.mouse_code", this.value + 1);
+        };
+        return codeFallback.getString().isBlank() ? Component.literal(this.asConfigString()) : codeFallback;
     }
 
-    public static String simplifyLabel(Component component) {
-        String label = component == null ? "" : component.getString();
-        if (label.isBlank()) {
-            return "Unknown";
-        }
-        // Use Minecraft's own localized display name verbatim.
-        return label;
+    public String displayLabel() {
+        return this.displayName().getString();
     }
+
 }

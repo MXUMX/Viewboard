@@ -22,6 +22,8 @@ ViewBoard supports most GUI scales, but the keyboard view is currently most comf
 - Shows a visual keyboard map with used, conflicting, and unused keys.
 - Supports multiple keyboard layouts: `QWERTY`, `AZERTY`, and `QWERTZ`.
 - Shows mouse buttons and custom keys assigned through Minecraft's keybind settings.
+- Adds bound keys missing from the selected layout as centered extra rows below the mouse buttons, including extra mouse buttons and scan-code bindings. Unbound keys do not create extra tiles.
+- Keeps Minecraft's localized key names when available, with readable international-key or numeric fallbacks for blank/untranslated names.
 - Provides hover tooltips that list the keybinds using each key.
 
 ### Keybind Rules and Conflict Management
