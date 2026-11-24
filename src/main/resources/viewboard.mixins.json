@@ -8,7 +8,9 @@
     "KeyMappingAccessor",
     "KeyMappingModifierMixin",
     "ViewBoardTooltipMixin",
-    "ControlsTooltipLayerMixin"
+    "ControlsTooltipLayerMixin",
+    "PopupScrollMixin",
+    "RebindingTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 1
