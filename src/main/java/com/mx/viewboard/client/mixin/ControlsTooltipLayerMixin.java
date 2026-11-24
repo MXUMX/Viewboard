@@ -11,11 +11,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Finish the native foreground tooltip pass before subsequent UI callbacks. */
 @Mixin(Screen.class)
 public abstract class ControlsTooltipLayerMixin {
+    @Inject(method = "renderWithTooltip", at = @At("HEAD"))
+    private void viewboard$beginTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        com.mx.viewboard.client.tooltip.ViewBoardPopup.beginFrame((Screen) (Object) this, mouseX, mouseY);
+    }
+
     @Inject(method = "renderWithTooltip", at = @At("TAIL"))
     private void viewboard$finishTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-        if ((Object) this instanceof KeyBindsScreen) {
-            // Submit all foreground tooltip text before later render callbacks can change clipping.
-            graphics.flush();
-        }
+        com.mx.viewboard.client.tooltip.ViewBoardPopup.render((Screen) (Object) this, graphics, mouseX, mouseY);
     }
 }

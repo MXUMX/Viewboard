@@ -14,6 +14,12 @@ import org.lwjgl.glfw.GLFW;
 public final class KeyboardLayout {
     private static final String SECTION_F13 = "f13";
     private static final String SECTION_FUNCTIONS = "functions";
+    private static final String SECTION_SYSTEM = "system";
+    private static final float MAIN_WIDTH = 17.8F;
+    private static final float SECTION_GAP = 0.8F;
+    private static final float NAV_X = MAIN_WIDTH + SECTION_GAP;
+    private static final float NUMPAD_X = NAV_X + 3.4F + SECTION_GAP;
+    private static final float HARDWARE_WIDTH = NUMPAD_X + 4.6F;
     private static final String SECTION_MAIN = "main";
     private static final String SECTION_NAVIGATION = "navigation";
     private static final String SECTION_ARROWS = "arrows";
@@ -46,12 +52,12 @@ public final class KeyboardLayout {
             representedKeys.add(resolved.key());
         }
 
-        float customY = 10.0F;
+        float customY = 12.0F;
         float customX = 0.0F;
         for (int index = 0; index < customKeys.size(); index++) {
             SerializedKey key = customKeys.get(index);
             float width = key.type() == InputConstants.Type.SCANCODE ? 1.8F : 1.4F;
-            if (customX + width > 26.2F) {
+            if (customX + width > HARDWARE_WIDTH) {
                 customX = 0.0F;
                 customY += 1.2F;
             }
@@ -71,6 +77,19 @@ public final class KeyboardLayout {
             customX += width + 0.2F;
         }
 
+        // Center each extra row independently; a short final row must not pull the keyboard sideways.
+        for (float rowY = 12.0F; rowY <= customY; rowY += 1.2F) {
+            final float y = rowY;
+            float rowWidth = (float) keys.stream().filter(key -> key.custom() && Math.abs(key.yUnits() - y) < 0.01F)
+                .mapToDouble(key -> key.xUnits() + key.widthUnits()).max().orElse(0);
+            for (int i = 0; i < keys.size(); i++) {
+                var key = keys.get(i);
+                if (key.custom() && Math.abs(key.yUnits() - y) < 0.01F) {
+                    keys.set(i, new VisualKey(key.id(), key.sectionId(), key.key(), key.label(),
+                        key.xUnits() + (HARDWARE_WIDTH - rowWidth) / 2, key.yUnits(), key.widthUnits(), key.heightUnits(), true));
+                }
+            }
+        }
         List<VisualSection> sections = createSections(keys);
         return new KeyboardViewModel(List.copyOf(sections), List.copyOf(keys), Set.copyOf(representedKeys),
             KeyboardGeometry.bounds(sections));
@@ -89,7 +108,7 @@ public final class KeyboardLayout {
     private static List<SlotDefinition> createBaseSlots() {
         List<SlotDefinition> slots = new ArrayList<>();
 
-        addRow(slots, SECTION_F13, 4.8F, 0.0F, new Object[][] {
+        addRow(slots, SECTION_F13, (HARDWARE_WIDTH - 15.4F) / 2, 0.0F, new Object[][] {
             {"f13", GLFW.GLFW_KEY_F13, "F13", 1.0F},
             {"f14", GLFW.GLFW_KEY_F14, "F14", 1.0F},
             {"f15", GLFW.GLFW_KEY_F15, "F15", 1.0F},
@@ -105,34 +124,34 @@ public final class KeyboardLayout {
             {"f25", GLFW.GLFW_KEY_F25, "F25", 1.0F}
         });
 
-        addRow(slots, SECTION_FUNCTIONS, 0.0F, 1.4F, new Object[][] {
+        addRow(slots, SECTION_FUNCTIONS, 0.0F, 1.8F, new Object[][] {
             {"escape", GLFW.GLFW_KEY_ESCAPE, "Esc", 1.0F}
         });
-        addRow(slots, SECTION_FUNCTIONS, 2.6F, 1.4F, new Object[][] {
+        addRow(slots, SECTION_FUNCTIONS, 2.6F, 1.8F, new Object[][] {
             {"f1", GLFW.GLFW_KEY_F1, "F1", 1.0F},
             {"f2", GLFW.GLFW_KEY_F2, "F2", 1.0F},
             {"f3", GLFW.GLFW_KEY_F3, "F3", 1.0F},
             {"f4", GLFW.GLFW_KEY_F4, "F4", 1.0F}
         });
-        addRow(slots, SECTION_FUNCTIONS, 7.6F, 1.4F, new Object[][] {
+        addRow(slots, SECTION_FUNCTIONS, 7.6F, 1.8F, new Object[][] {
             {"f5", GLFW.GLFW_KEY_F5, "F5", 1.0F},
             {"f6", GLFW.GLFW_KEY_F6, "F6", 1.0F},
             {"f7", GLFW.GLFW_KEY_F7, "F7", 1.0F},
             {"f8", GLFW.GLFW_KEY_F8, "F8", 1.0F}
         });
-        addRow(slots, SECTION_FUNCTIONS, 12.6F, 1.4F, new Object[][] {
+        addRow(slots, SECTION_FUNCTIONS, 12.6F, 1.8F, new Object[][] {
             {"f9", GLFW.GLFW_KEY_F9, "F9", 1.0F},
             {"f10", GLFW.GLFW_KEY_F10, "F10", 1.0F},
             {"f11", GLFW.GLFW_KEY_F11, "F11", 1.0F},
             {"f12", GLFW.GLFW_KEY_F12, "F12", 1.0F}
         });
-        addRow(slots, SECTION_FUNCTIONS, 18.0F, 1.4F, new Object[][] {
-            {"printscreen", GLFW.GLFW_KEY_PRINT_SCREEN, "PrtSc", 1.1F},
-            {"scrolllock", GLFW.GLFW_KEY_SCROLL_LOCK, "ScrLk", 1.1F},
-            {"pause", GLFW.GLFW_KEY_PAUSE, "Pause", 1.1F}
+        addRow(slots, SECTION_SYSTEM, NAV_X, 1.8F, new Object[][] {
+            {"printscreen", GLFW.GLFW_KEY_PRINT_SCREEN, "PrtSc", 1.0F},
+            {"scrolllock", GLFW.GLFW_KEY_SCROLL_LOCK, "ScrLk", 1.0F},
+            {"pause", GLFW.GLFW_KEY_PAUSE, "Pause", 1.0F}
         });
 
-        addRow(slots, SECTION_MAIN, 0.0F, 2.6F, new Object[][] {
+        addRow(slots, SECTION_MAIN, 0.0F, 3.6F, new Object[][] {
             {"grave", GLFW.GLFW_KEY_GRAVE_ACCENT, "`", 1.0F},
             {"digit1", GLFW.GLFW_KEY_1, "1", 1.0F},
             {"digit2", GLFW.GLFW_KEY_2, "2", 1.0F},
@@ -148,19 +167,19 @@ public final class KeyboardLayout {
             {"equals", GLFW.GLFW_KEY_EQUAL, "=", 1.0F},
             {"backspace", GLFW.GLFW_KEY_BACKSPACE, "Back", 2.2F}
         });
-        addRow(slots, SECTION_NAVIGATION, 17.8F, 2.6F, new Object[][] {
+        addRow(slots, SECTION_NAVIGATION, NAV_X, 3.6F, new Object[][] {
             {"insert", GLFW.GLFW_KEY_INSERT, "Ins", 1.0F},
             {"home", GLFW.GLFW_KEY_HOME, "Home", 1.0F},
             {"pageup", GLFW.GLFW_KEY_PAGE_UP, "PgUp", 1.0F}
         });
-        addRow(slots, SECTION_NUMPAD, 21.8F, 2.6F, new Object[][] {
+        addRow(slots, SECTION_NUMPAD, NUMPAD_X, 3.6F, new Object[][] {
             {"numlock", GLFW.GLFW_KEY_NUM_LOCK, "Num", 1.0F},
             {"kpdivide", GLFW.GLFW_KEY_KP_DIVIDE, "K/", 1.0F},
             {"kpmultiply", GLFW.GLFW_KEY_KP_MULTIPLY, "K*", 1.0F},
             {"kpsubtract", GLFW.GLFW_KEY_KP_SUBTRACT, "K-", 1.0F}
         });
 
-        addRow(slots, SECTION_MAIN, 0.0F, 3.8F, new Object[][] {
+        addRow(slots, SECTION_MAIN, 0.0F, 4.8F, new Object[][] {
             {"tab", GLFW.GLFW_KEY_TAB, "Tab", 1.5F},
             {"q", GLFW.GLFW_KEY_Q, "Q", 1.0F},
             {"w", GLFW.GLFW_KEY_W, "W", 1.0F},
@@ -176,19 +195,19 @@ public final class KeyboardLayout {
             {"rightbracket", GLFW.GLFW_KEY_RIGHT_BRACKET, "]", 1.0F},
             {"backslash", GLFW.GLFW_KEY_BACKSLASH, "\\", 1.7F}
         });
-        addRow(slots, SECTION_NAVIGATION, 17.8F, 3.8F, new Object[][] {
+        addRow(slots, SECTION_NAVIGATION, NAV_X, 4.8F, new Object[][] {
             {"delete", GLFW.GLFW_KEY_DELETE, "Del", 1.0F},
             {"end", GLFW.GLFW_KEY_END, "End", 1.0F},
             {"pagedown", GLFW.GLFW_KEY_PAGE_DOWN, "PgDn", 1.0F}
         });
-        addRow(slots, SECTION_NUMPAD, 21.8F, 3.8F, new Object[][] {
+        addRow(slots, SECTION_NUMPAD, NUMPAD_X, 4.8F, new Object[][] {
             {"kp7", GLFW.GLFW_KEY_KP_7, "K7", 1.0F},
             {"kp8", GLFW.GLFW_KEY_KP_8, "K8", 1.0F},
             {"kp9", GLFW.GLFW_KEY_KP_9, "K9", 1.0F},
             {"kpadd", GLFW.GLFW_KEY_KP_ADD, "K+", 1.0F}
         });
 
-        addRow(slots, SECTION_MAIN, 0.0F, 5.0F, new Object[][] {
+        addRow(slots, SECTION_MAIN, 0.0F, 6.0F, new Object[][] {
             {"capslock", GLFW.GLFW_KEY_CAPS_LOCK, "Caps", 1.8F},
             {"a", GLFW.GLFW_KEY_A, "A", 1.0F},
             {"s", GLFW.GLFW_KEY_S, "S", 1.0F},
@@ -203,14 +222,14 @@ public final class KeyboardLayout {
             {"apostrophe", GLFW.GLFW_KEY_APOSTROPHE, "'", 1.0F},
             {"enter", GLFW.GLFW_KEY_ENTER, "Enter", 2.6F}
         });
-        addRow(slots, SECTION_NUMPAD, 21.8F, 5.0F, new Object[][] {
+        addRow(slots, SECTION_NUMPAD, NUMPAD_X, 6.0F, new Object[][] {
             {"kp4", GLFW.GLFW_KEY_KP_4, "K4", 1.0F},
             {"kp5", GLFW.GLFW_KEY_KP_5, "K5", 1.0F},
             {"kp6", GLFW.GLFW_KEY_KP_6, "K6", 1.0F},
             {"kpequal", GLFW.GLFW_KEY_KP_EQUAL, "K=", 1.0F}
         });
 
-        addRow(slots, SECTION_MAIN, 0.0F, 6.2F, new Object[][] {
+        addRow(slots, SECTION_MAIN, 0.0F, 7.2F, new Object[][] {
             {"leftshift", GLFW.GLFW_KEY_LEFT_SHIFT, "LShift", 2.2F},
             {"world1", GLFW.GLFW_KEY_WORLD_1, "W1", 1.0F},
             {"z", GLFW.GLFW_KEY_Z, "Z", 1.0F},
@@ -225,17 +244,17 @@ public final class KeyboardLayout {
             {"slash", GLFW.GLFW_KEY_SLASH, "/", 1.0F},
             {"rightshift", GLFW.GLFW_KEY_RIGHT_SHIFT, "RShift", 2.2F}
         });
-        addRow(slots, SECTION_ARROWS, 19.0F, 6.2F, new Object[][] {
+        addRow(slots, SECTION_ARROWS, NAV_X + 1.2F, 7.2F, new Object[][] {
             {"up", GLFW.GLFW_KEY_UP, "Up", 1.0F}
         });
-        addRow(slots, SECTION_NUMPAD, 21.8F, 6.2F, new Object[][] {
+        addRow(slots, SECTION_NUMPAD, NUMPAD_X, 7.2F, new Object[][] {
             {"kp1", GLFW.GLFW_KEY_KP_1, "K1", 1.0F},
             {"kp2", GLFW.GLFW_KEY_KP_2, "K2", 1.0F},
             {"kp3", GLFW.GLFW_KEY_KP_3, "K3", 1.0F},
             {"kpenter", GLFW.GLFW_KEY_KP_ENTER, "KEnt", 1.0F}
         });
 
-        addRow(slots, SECTION_MAIN, 0.0F, 7.4F, new Object[][] {
+        addRow(slots, SECTION_MAIN, 0.0F, 8.4F, new Object[][] {
             {"leftcontrol", GLFW.GLFW_KEY_LEFT_CONTROL, "LCtrl", 1.4F},
             {"leftsuper", GLFW.GLFW_KEY_LEFT_SUPER, "LSuper", 1.2F},
             {"leftalt", GLFW.GLFW_KEY_LEFT_ALT, "LAlt", 1.2F},
@@ -246,20 +265,20 @@ public final class KeyboardLayout {
             {"menu", GLFW.GLFW_KEY_MENU, "Menu", 1.2F},
             {"rightcontrol", GLFW.GLFW_KEY_RIGHT_CONTROL, "RCtrl", 1.4F}
         });
-        addRow(slots, SECTION_ARROWS, 17.8F, 7.4F, new Object[][] {
+        addRow(slots, SECTION_ARROWS, NAV_X, 8.4F, new Object[][] {
             {"left", GLFW.GLFW_KEY_LEFT, "Left", 1.0F},
             {"down", GLFW.GLFW_KEY_DOWN, "Down", 1.0F},
             {"right", GLFW.GLFW_KEY_RIGHT, "Right", 1.0F}
         });
-        addRow(slots, SECTION_NUMPAD, 21.8F, 7.4F, new Object[][] {
+        addRow(slots, SECTION_NUMPAD, NUMPAD_X, 8.4F, new Object[][] {
             {"kp0", GLFW.GLFW_KEY_KP_0, "K0", 2.2F},
             {"kpdecimal", GLFW.GLFW_KEY_KP_DECIMAL, "K.", 1.0F}
         });
 
         Object[][] mouseButtons = {
-            {"mouse-left", -100, "Left Click", 1.8F},
-            {"mouse-right", -99, "Right Click", 1.8F},
-            {"mouse-middle", -98, "Middle Click", 1.8F},
+            {"mouse-left", -100, "Left Click", 2.4F},
+            {"mouse-right", -99, "Right Click", 2.4F},
+            {"mouse-middle", -98, "Middle Click", 2.4F},
             {"mouse-x1", -97, "Side 1", 1.8F},
             {"mouse-x2", -96, "Side 2", 1.8F}
         };
@@ -271,7 +290,7 @@ public final class KeyboardLayout {
         for (Object[] button : mouseButtons) {
             mouseWidth += (float) button[3];
         }
-        addRow(slots, SECTION_MOUSE, (keyboardWidth - mouseWidth) / 2.0F, 8.8F, mouseButtons);
+        addRow(slots, SECTION_MOUSE, (keyboardWidth - mouseWidth) / 2.0F, 10.2F, mouseButtons);
 
         return List.copyOf(slots);
     }
@@ -286,12 +305,13 @@ public final class KeyboardLayout {
         List<VisualSection> sections = new ArrayList<>();
         for (Map.Entry<String, SectionBounds> entry : boundsBySection.entrySet()) {
             SectionBounds bounds = entry.getValue();
+            if (entry.getKey().equals(SECTION_FUNCTIONS)) bounds.include(0, 1.8F, MAIN_WIDTH, 1);
             sections.add(new VisualSection(
                 entry.getKey(),
-                bounds.minX - 0.25F,
-                bounds.minY - 0.25F,
-                bounds.width() + 0.5F,
-                bounds.height() + 0.5F
+                bounds.minX - 0.2F,
+                bounds.minY - 0.2F,
+                bounds.width() + 0.4F,
+                bounds.height() + 0.4F
             ));
         }
         return sections;
@@ -299,11 +319,13 @@ public final class KeyboardLayout {
 
     private static void addRow(List<SlotDefinition> slots, String sectionId, float startX, float y, Object[][] row) {
         float x = startX;
-        for (Object[] key : row) {
+        for (int index = 0; index < row.length; index++) {
+            Object[] key = row[index];
             String slotId = (String) key[0];
             int value = (int) key[1];
             String label = (String) key[2];
-            float width = (float) key[3];
+            float width = sectionId.equals(SECTION_MAIN) && index == row.length - 1
+                ? MAIN_WIDTH - x : (float) key[3];
             InputConstants.Type type = value <= -96 ? InputConstants.Type.MOUSE : InputConstants.Type.KEYSYM;
             int keyValue = value <= -96 ? Math.abs(value + 100) : value;
             slots.add(new SlotDefinition(slotId, sectionId, new SerializedKey(type, keyValue), label, x, y, width));
