@@ -15,25 +15,34 @@ public final class PopupViewport {
 
     public static Optional<Plan> fit(int screenWidth, int screenHeight, int mouseX, int mouseY,
                                     int naturalWidth, int titleLines, int bodyLines, int lineHeight) {
+        return fit(screenWidth, screenHeight, mouseX, mouseY, naturalWidth, titleLines, bodyLines, lineHeight, false);
+    }
+
+    public static Optional<Plan> fit(int screenWidth, int screenHeight, int mouseX, int mouseY,
+                                    int naturalWidth, int titleLines, int bodyLines, int lineHeight, boolean separateSections) {
         int cap = wrapWidth(screenWidth);
         if (cap < 96 || naturalWidth > cap || titleLines < 1 || bodyLines < 1 || lineHeight < 1) {
             return Optional.empty();
         }
         int available = screenHeight - 2 * MARGIN - 2 * PADDING - titleLines * lineHeight - GAP;
+        // A decorative blank row must never introduce scrolling or displace a binding.
+        int sectionGap = separateSections && (long) bodyLines * lineHeight + lineHeight <= available ? lineHeight : 0;
+        int gap = GAP + sectionGap;
+        available -= sectionGap;
         boolean scrollable = (long) bodyLines * lineHeight > available;
         int footer = scrollable ? lineHeight + GAP : 0;
         int rows = Math.min(bodyLines, Math.max(0, (available - footer) / lineHeight));
         if (rows < (scrollable ? 2 : 1)) return Optional.empty();
         int textWidth = Math.max(40, naturalWidth);
         int width = textWidth + 2 * PADDING + (scrollable ? 8 : 0);
-        int height = 2 * PADDING + titleLines * lineHeight + GAP + rows * lineHeight + footer;
+        int height = 2 * PADDING + titleLines * lineHeight + gap + rows * lineHeight + footer;
         int x = mouseX + 12;
         if (x + width > screenWidth - MARGIN) x = mouseX - 12 - width;
         x = Math.max(MARGIN, Math.min(x, screenWidth - MARGIN - width));
         int y = mouseY + 12;
         if (y + height > screenHeight - MARGIN) y = mouseY - 12 - height;
         y = Math.max(MARGIN, Math.min(y, screenHeight - MARGIN - height));
-        return Optional.of(new Plan(new Rect(x, y, width, height), y + PADDING + titleLines * lineHeight + GAP,
+        return Optional.of(new Plan(new Rect(x, y, width, height), y + PADDING + titleLines * lineHeight + gap,
             rows, bodyLines - rows, textWidth, lineHeight));
     }
 
