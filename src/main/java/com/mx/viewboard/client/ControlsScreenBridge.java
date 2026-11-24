@@ -134,17 +134,24 @@ public final class ControlsScreenBridge {
 
         if (screen.selectedKey == mapping) {
             changeButton.setMessage(Component.literal("> ")
-                .append(formatKeyMessage(mapping, collision).copy().withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE))
+                .append(formatKeyMessage(mapping, collision, states).copy().withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE))
                 .append(" <")
                 .withStyle(ChatFormatting.YELLOW));
             return;
         }
 
-        changeButton.setMessage(formatKeyMessage(mapping, collision));
+        changeButton.setMessage(formatKeyMessage(mapping, collision, states));
     }
 
-    public static Component formatKeyMessage(KeyMapping mapping, boolean collision) {
+    public static Component formatKeyMessage(KeyMapping mapping, boolean collision, List<ViewBoardKeybindRules.KeyBindingState> states) {
         Component baseMessage = mapping.getTranslatedKeyMessage();
+        var state = states.stream().filter(candidate -> candidate.keybindId().equals(mapping.getName())).findFirst();
+        if (state.isPresent()) {
+            var key = state.get().effectiveKey();
+            if (!key.displayName().getString().equals(key.toInputKey().getDisplayName().getString())) {
+                baseMessage = ViewBoardKeybindRules.displayBindingMessage(key, state.get().effectiveModifier());
+            }
+        }
         if (!collision) {
             return baseMessage;
         }

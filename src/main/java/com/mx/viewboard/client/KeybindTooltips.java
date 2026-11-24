@@ -68,7 +68,7 @@ public final class KeybindTooltips {
                 var label = bindingLabel(state.mapping());
                 if (!state.effectiveModifier().name().equals("NONE")) {
                     label.append(secondary(Component.literal(" ("))
-                        .append(state.effectiveModifier().getCombinedName(key.toInputKey(), () -> key.toInputKey().getDisplayName()))
+                        .append(state.effectiveModifier().getCombinedName(key.toInputKey(), key::displayName))
                         .append(")"));
                 }
                 if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
@@ -84,7 +84,7 @@ public final class KeybindTooltips {
         }
         Component title = key.type() == InputConstants.Type.MOUSE && key.value() >= 0 && key.value() < 5
             ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + key.value()), key.value() + 1)
-            : key.toInputKey().getDisplayName();
+            : key.displayName();
         return new Content(title.copy().withStyle(style -> style.withColor(TEXT).withBold(false)), List.copyOf(body));
     }
 
