@@ -62,7 +62,9 @@ public final class KeybindTooltips {
                 body.add(summary(Component.translatable("viewboard.tooltip.multiple", matching.size()),
                     summary != null && summary.conflict()));
             }
-            var labels = matching.stream().map(state -> {
+            List<Component> activeLabels = new ArrayList<>();
+            List<Component> ignoredLabels = new ArrayList<>();
+            for (var state : matching) {
                 var label = bindingLabel(state.mapping());
                 if (!state.effectiveModifier().name().equals("NONE")) {
                     label.append(secondary(Component.literal(" ("))
@@ -71,15 +73,14 @@ public final class KeybindTooltips {
                 }
                 if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
                     .append(group(state.groupName(), false));
-                if (state.ignored()) {
-                    label.append(Component.literal(" (")
-                        .append(Component.translatable("viewboard.tooltip.conflicts_ignored")).append(")")
-                        .withStyle(style -> style.withColor(SECONDARY).withItalic(false)
-                            .withBold(false).withStrikethrough(false)));
-                }
-                return (Component) label;
-            }).toList();
-            body.add(joinBindings(labels, ViewBoardKeybindRules.getInstance().config().compactTooltips()));
+                (state.ignored() ? ignoredLabels : activeLabels).add(label);
+            }
+            boolean compact = ViewBoardKeybindRules.getInstance().config().compactTooltips();
+            if (!activeLabels.isEmpty()) body.add(joinBindings(activeLabels, compact));
+            if (!ignoredLabels.isEmpty()) {
+                body.add(secondary(Component.translatable("viewboard.tooltip.ignored_section")));
+                body.add(joinBindings(ignoredLabels, compact));
+            }
         }
         Component title = key.type() == InputConstants.Type.MOUSE && key.value() >= 0 && key.value() < 5
             ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + key.value()), key.value() + 1)
