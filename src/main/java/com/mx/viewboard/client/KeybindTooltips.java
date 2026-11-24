@@ -26,7 +26,6 @@ public final class KeybindTooltips {
     private static final Map<Tooltip, OwnedTooltip> OWNED_TOOLTIPS = new WeakHashMap<>();
     private static final int TEXT = 0xFFFFFF;
     private static final int SECONDARY = 0xADB4BF;
-    private static final int IGNORED = 0xB8BEC8;
     private static final int GROUP = 0xB7C5D8;
     private static final int CONFLICT = 0xE3B4AB;
 
@@ -42,7 +41,7 @@ public final class KeybindTooltips {
 
     public static Content forMapping(KeyMapping mapping, List<ViewBoardKeybindRules.KeyBindingState> states) {
         var current = states.stream().filter(state -> state.keybindId().equals(mapping.getName())).findFirst();
-        if (current.isEmpty()) return new Content(mapping.getTranslatedKeyMessage(), List.of(bindingLabel(mapping, false)));
+        if (current.isEmpty()) return new Content(mapping.getTranslatedKeyMessage(), List.of(bindingLabel(mapping)));
         var key = current.get().effectiveKey();
         return forKey(key, key.isUnknown() ? List.of(current.get()) : states);
     }
@@ -64,7 +63,7 @@ public final class KeybindTooltips {
                     summary != null && summary.conflict()));
             }
             var labels = matching.stream().map(state -> {
-                var label = bindingLabel(state.mapping(), state.ignored());
+                var label = bindingLabel(state.mapping());
                 if (!state.effectiveModifier().name().equals("NONE")) {
                     label.append(secondary(Component.literal(" ("))
                         .append(state.effectiveModifier().getCombinedName(key.toInputKey(), () -> key.toInputKey().getDisplayName()))
@@ -72,6 +71,12 @@ public final class KeybindTooltips {
                 }
                 if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
                     .append(group(state.groupName(), false));
+                if (state.ignored()) {
+                    label.append(Component.literal(" (")
+                        .append(Component.translatable("viewboard.tooltip.conflicts_ignored")).append(")")
+                        .withStyle(style -> style.withColor(SECONDARY).withItalic(false)
+                            .withBold(false).withStrikethrough(false)));
+                }
                 return (Component) label;
             }).toList();
             body.add(joinBindings(labels, ViewBoardKeybindRules.getInstance().config().compactTooltips()));
@@ -116,13 +121,13 @@ public final class KeybindTooltips {
         return joined;
     }
 
-    public static MutableComponent bindingLabel(KeyMapping mapping, boolean ignored) {
+    public static MutableComponent bindingLabel(KeyMapping mapping) {
         return Component.empty()
             .append(Component.literal("[").append(KeybindModNames.modName(mapping)).append("] ")
                 .withStyle(style -> style.withColor(GROUP).withItalic(false).withBold(false).withStrikethrough(false)))
             .append(Component.translatable(mapping.getName())
-                .withStyle(style -> style.withColor(ignored ? IGNORED : TEXT).withItalic(ignored)
-                    .withBold(false).withStrikethrough(ignored)));
+                .withStyle(style -> style.withColor(TEXT).withItalic(false)
+                    .withBold(false).withStrikethrough(false)));
     }
 
     public static MutableComponent group(String name, boolean ignored) {
