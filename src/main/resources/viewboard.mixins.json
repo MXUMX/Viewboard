@@ -10,7 +10,9 @@
     "KeyBindsListMixin",
     "KeyMappingAccessor",
     "ViewBoardTooltipMixin",
-    "ControlsTooltipLayerMixin"
+    "ControlsTooltipLayerMixin",
+    "PopupScrollMixin",
+    "RebindingTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 0
