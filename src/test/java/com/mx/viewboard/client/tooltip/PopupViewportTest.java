@@ -81,4 +81,16 @@ class PopupViewportTest {
         assertEquals(plain, requested);
     }
 
+    @Test
+    void followsTheNativeCursorOffsetAndUsesTheMeasuredTextWidth() {
+        var first = PopupViewport.fit(960, 480, 200, 200, 30, 1, 1, 10).orElseThrow();
+        var moved = PopupViewport.fit(960, 480, 213, 207, 30, 1, 1, 10).orElseThrow();
+        assertEquals(212, first.bounds().x() + PopupViewport.PADDING);
+        assertEquals(188, first.bounds().y() + PopupViewport.PADDING);
+        assertEquals(13, moved.bounds().x() - first.bounds().x());
+        assertEquals(7, moved.bounds().y() - first.bounds().y());
+        assertEquals(30, first.textWidth());
+        assertEquals(30 + 2 * PopupViewport.PADDING, first.bounds().width());
+    }
+
 }
