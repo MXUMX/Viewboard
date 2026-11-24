@@ -1,0 +1,50 @@
+package com.mx.viewboard.client.tooltip;
+
+import java.util.Optional;
+
+/** All dimensions are logical GUI pixels, after Minecraft applies its GUI scale. */
+public final class PopupViewport {
+    public static final int MARGIN = 8;
+    public static final int PADDING = 6;
+    public static final int GAP = 4;
+    private PopupViewport() {}
+
+    public static int wrapWidth(int screenWidth) {
+        return Math.min(320, screenWidth - 2 * MARGIN - 2 * PADDING - 8);
+    }
+
+    public static Optional<Plan> fit(int screenWidth, int screenHeight, int mouseX, int mouseY,
+                                    int naturalWidth, int titleLines, int bodyLines, int lineHeight) {
+        int cap = wrapWidth(screenWidth);
+        if (cap < 96 || naturalWidth > cap || titleLines < 1 || bodyLines < 1 || lineHeight < 1) {
+            return Optional.empty();
+        }
+        int available = screenHeight - 2 * MARGIN - 2 * PADDING - titleLines * lineHeight - GAP;
+        boolean scrollable = (long) bodyLines * lineHeight > available;
+        int footer = scrollable ? lineHeight + GAP : 0;
+        int rows = Math.min(bodyLines, Math.max(0, (available - footer) / lineHeight));
+        if (rows < (scrollable ? 2 : 1)) return Optional.empty();
+        int textWidth = Math.max(40, naturalWidth);
+        int width = textWidth + 2 * PADDING + (scrollable ? 8 : 0);
+        int height = 2 * PADDING + titleLines * lineHeight + GAP + rows * lineHeight + footer;
+        int x = mouseX + 12;
+        if (x + width > screenWidth - MARGIN) x = mouseX - 12 - width;
+        x = Math.max(MARGIN, Math.min(x, screenWidth - MARGIN - width));
+        int y = mouseY + 12;
+        if (y + height > screenHeight - MARGIN) y = mouseY - 12 - height;
+        y = Math.max(MARGIN, Math.min(y, screenHeight - MARGIN - height));
+        return Optional.of(new Plan(new Rect(x, y, width, height), y + PADDING + titleLines * lineHeight + GAP,
+            rows, bodyLines - rows, textWidth, lineHeight));
+    }
+
+    public record Rect(int x, int y, int width, int height) {
+        public boolean contains(double px, double py) {
+            return px >= x && px < x + width && py >= y && py < y + height;
+        }
+    }
+
+    public record Plan(Rect bounds, int bodyTop, int visibleLines, int maxScroll, int textWidth, int lineHeight) {
+        public int bodyBottom() { return bodyTop + visibleLines * lineHeight; }
+        public int clampScroll(int offset) { return Math.max(0, Math.min(offset, maxScroll)); }
+    }
+}
