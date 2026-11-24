@@ -24,7 +24,7 @@ import net.minecraft.util.FormattedCharSequence;
 /** One content builder and restrained palette for both keybinding hover surfaces. */
 public final class KeybindTooltips {
     private static final Map<Tooltip, OwnedTooltip> OWNED_TOOLTIPS = new WeakHashMap<>();
-    private static final int TEXT = 0xE6E8EC;
+    private static final int TEXT = 0xFFFFFF;
     private static final int SECONDARY = 0xADB4BF;
     private static final int IGNORED = 0xB8BEC8;
     private static final int GROUP = 0xB7C5D8;
