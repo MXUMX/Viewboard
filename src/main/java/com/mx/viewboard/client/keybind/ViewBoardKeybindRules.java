@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.settings.KeyModifier;
 
 public final class ViewBoardKeybindRules {
@@ -419,10 +420,14 @@ public final class ViewBoardKeybindRules {
         }
     }
 
-    public static String displayBindingLabel(SerializedKey key, KeyModifier modifier) {
+    public static Component displayBindingMessage(SerializedKey key, KeyModifier modifier) {
         SerializedKey safeKey = key == null ? SerializedKey.fromInputKey(InputConstants.UNKNOWN) : key;
         KeyModifier safeModifier = safeModifier(modifier);
-        return safeModifier.getCombinedName(safeKey.toInputKey(), () -> safeKey.toInputKey().getDisplayName()).getString();
+        return safeModifier.getCombinedName(safeKey.toInputKey(), safeKey::displayName);
+    }
+
+    public static String displayBindingLabel(SerializedKey key, KeyModifier modifier) {
+        return displayBindingMessage(key, modifier).getString();
     }
 
     private static boolean sameBinding(SerializedKey leftKey, KeyModifier leftModifier, SerializedKey rightKey, KeyModifier rightModifier) {
