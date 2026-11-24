@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PopupViewportTest {
+    private static final int TEXT_WIDTH = Math.min(280, PopupViewport.wrapWidth(320));
     @Test
     void staysInsideScaledViewportAtEveryPointerEdge() {
         for (int width : new int[] {240, 320, 480, 640, 960, 1920}) {
@@ -16,8 +17,8 @@ class PopupViewportTest {
                             var box = plan.bounds();
                             assertTrue(box.x() >= 8 && box.x() + box.width() <= width - 8);
                             assertTrue(box.y() >= 8 && box.y() + box.height() <= height - 8);
-                            assertTrue(plan.bodyTop() >= box.y() + 6);
-                            assertTrue(plan.bodyBottom() <= box.y() + box.height() - 6);
+                            assertTrue(plan.bodyTop() >= box.y() + PopupViewport.PADDING);
+                            assertTrue(plan.bodyBottom() <= box.y() + box.height() - PopupViewport.PADDING);
                             assertEquals(rows, plan.maxScroll() + plan.visibleLines());
                         }
                     }
@@ -28,11 +29,11 @@ class PopupViewportTest {
 
     @Test
     void scrollsTallContentAndClampsAfterResize() {
-        var small = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10).orElseThrow();
+        var small = PopupViewport.fit(320, 180, 319, 179, TEXT_WIDTH, 1, 100, 10).orElseThrow();
         assertTrue(small.maxScroll() > 0);
         assertEquals(0, small.clampScroll(-99));
         assertEquals(small.maxScroll(), small.clampScroll(999));
-        var large = PopupViewport.fit(960, 1400, 400, 400, 280, 1, 100, 10).orElseThrow();
+        var large = PopupViewport.fit(960, 1400, 400, 400, TEXT_WIDTH, 1, 100, 10).orElseThrow();
         assertEquals(0, large.maxScroll());
         assertEquals(0, large.clampScroll(small.maxScroll()));
     }
@@ -40,10 +41,10 @@ class PopupViewportTest {
     @Test
     void hidesWhenThereIsNoRoomForAReadableTitleAndBody() {
         assertTrue(PopupViewport.fit(120, 300, 60, 150, 80, 1, 1, 10).isEmpty());
-        assertTrue(PopupViewport.fit(320, 65, 160, 20, 280, 1, 100, 10).isEmpty());
-        assertTrue(PopupViewport.fit(320, 180, 160, 20, 280, 15, 100, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 65, 160, 20, TEXT_WIDTH, 1, 100, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 180, 160, 20, TEXT_WIDTH, 15, 100, 10).isEmpty());
         assertTrue(PopupViewport.fit(320, 180, 160, 20, 400, 1, 1, 10).isEmpty());
-        assertTrue(PopupViewport.fit(320, 180, 160, 20, 280, 1, 0, 10).isEmpty());
+        assertTrue(PopupViewport.fit(320, 180, 160, 20, TEXT_WIDTH, 1, 0, 10).isEmpty());
     }
 
     @Test
@@ -54,11 +55,11 @@ class PopupViewportTest {
             int exactHeight = 2 * PopupViewport.MARGIN + 2 * PopupViewport.PADDING
                 + (titleLines + bodyLines + 1) * lineHeight + PopupViewport.GAP;
             var spaced = PopupViewport.fit(320, exactHeight, 319, exactHeight - 1,
-                280, titleLines, bodyLines, lineHeight, true).orElseThrow();
+                TEXT_WIDTH, titleLines, bodyLines, lineHeight, true).orElseThrow();
             var tight = PopupViewport.fit(320, exactHeight - 1, 319, exactHeight - 2,
-                280, titleLines, bodyLines, lineHeight, true).orElseThrow();
+                TEXT_WIDTH, titleLines, bodyLines, lineHeight, true).orElseThrow();
             var plain = PopupViewport.fit(320, exactHeight, 319, exactHeight - 1,
-                280, titleLines, bodyLines, lineHeight).orElseThrow();
+                TEXT_WIDTH, titleLines, bodyLines, lineHeight).orElseThrow();
             assertEquals(PopupViewport.PADDING + titleLines * lineHeight + PopupViewport.GAP + lineHeight,
                 spaced.bodyTop() - spaced.bounds().y());
             assertEquals(PopupViewport.PADDING + titleLines * lineHeight + PopupViewport.GAP,
@@ -75,8 +76,8 @@ class PopupViewportTest {
 
     @Test
     void omitsBlankRowOnScrollablePopupsWithoutReducingVisibleContent() {
-        var plain = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10).orElseThrow();
-        var requested = PopupViewport.fit(320, 180, 319, 179, 280, 1, 100, 10, true).orElseThrow();
+        var plain = PopupViewport.fit(320, 180, 319, 179, TEXT_WIDTH, 1, 100, 10).orElseThrow();
+        var requested = PopupViewport.fit(320, 180, 319, 179, TEXT_WIDTH, 1, 100, 10, true).orElseThrow();
         assertEquals(plain, requested);
     }
 

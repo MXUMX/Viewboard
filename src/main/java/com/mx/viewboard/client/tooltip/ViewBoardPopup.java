@@ -12,6 +12,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -148,21 +149,20 @@ public final class ViewBoardPopup {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, 1000.0F);
         try {
-            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), 0xFA100A18);
-            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + 1, 0xFF65507D);
-            graphics.fill(box.x(), box.y() + box.height() - 1, box.x() + box.width(), box.y() + box.height(), 0xFF453456);
-            graphics.fill(box.x(), box.y(), box.x() + 1, box.y() + box.height(), 0xFF554068);
-            graphics.fill(box.x() + box.width() - 1, box.y(), box.x() + box.width(), box.y() + box.height(), 0xFF554068);
             int x = box.x() + PopupViewport.PADDING;
             int y = box.y() + PopupViewport.PADDING;
+            int contentWidth = box.width() - 2 * PopupViewport.PADDING;
+            int contentHeight = box.height() - 2 * PopupViewport.PADDING;
+            // Use this Minecraft version's real background/frame, including resource-pack sprites.
+            TooltipRenderUtil.renderTooltipBackground(graphics, x, y, contentWidth, contentHeight, 0, null);
             for (var line : title) {
-                graphics.drawString(font, line, x, y, 0xFFE6E8EC, false);
+                graphics.drawString(font, line, x, y, 0xFFFFFFFF, true);
                 y += plan.lineHeight();
             }
             // Draw whole wrapped rows only: no text crosses the viewport and no list scissor can leak.
             y = plan.bodyTop();
             for (int index = state.offset; index < state.offset + plan.visibleLines(); index++) {
-                graphics.drawString(font, body.get(index), x, y, 0xFFE6E8EC, false);
+                graphics.drawString(font, body.get(index), x, y, 0xFFFFFFFF, true);
                 y += plan.lineHeight();
             }
             if (plan.maxScroll() > 0) {
@@ -176,7 +176,7 @@ public final class ViewBoardPopup {
                     state.offset + plan.visibleLines(), body.size());
                 var footerLines = font.split(footer, plan.textWidth());
                 if (!footerLines.isEmpty()) graphics.drawString(font, footerLines.get(0), x,
-                    plan.bodyBottom() + PopupViewport.GAP, 0xFFADB4BF, false);
+                    plan.bodyBottom() + PopupViewport.GAP, 0xFFADB4BF, true);
             }
         } finally {
             graphics.flush();
