@@ -425,6 +425,20 @@ public final class ViewBoardKeybindRules {
         }
     }
 
+    /** Name the actual modifier without rendering or parsing a complete shortcut. */
+    public static Component displayModifierName(KeyModifier modifier) {
+        KeyModifier resolved = safeModifier(modifier);
+        return switch (resolved.name()) {
+            case "NONE" -> Component.empty();
+            case "SHIFT" -> Component.translatable("viewboard.modifier.shift");
+            case "ALT" -> Component.translatable("viewboard.modifier.alt");
+            case "CONTROL", "CONTROL_OR_COMMAND" -> Component.translatable(
+                resolved.matches(InputConstants.Type.KEYSYM.getOrCreate(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SUPER))
+                    ? "viewboard.modifier.command" : "viewboard.modifier.control");
+            default -> Component.literal(resolved.name());
+        };
+    }
+
     public static Component displayBindingMessage(SerializedKey key, KeyModifier modifier) {
         SerializedKey safeKey = key == null ? SerializedKey.fromInputKey(InputConstants.UNKNOWN) : key;
         KeyModifier safeModifier = safeModifier(modifier);
