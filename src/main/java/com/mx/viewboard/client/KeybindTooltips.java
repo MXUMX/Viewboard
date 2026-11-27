@@ -67,9 +67,9 @@ public final class KeybindTooltips {
             for (var state : matching) {
                 var label = bindingLabel(state.mapping());
                 if (!state.effectiveModifier().name().equals("NONE")) {
-                    label.append(secondary(Component.literal(" ("))
-                        .append(state.effectiveModifier().getCombinedName(key.toInputKey(), key::displayName))
-                        .append(")"));
+                    label.append(secondary(Component.literal(" (")
+                        .append(additionalKeys(List.of(ViewBoardKeybindRules.displayModifierName(state.effectiveModifier()))))
+                        .append(")")));
                 }
                 if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
                     .append(group(state.groupName(), false));
@@ -118,6 +118,19 @@ public final class KeybindTooltips {
         for (int i = 0; i < bindings.size(); i++) {
             if (i > 0) joined.append(secondary(Component.literal(compact ? ", " : "\n")));
             joined.append(bindings.get(i));
+        }
+        return joined;
+    }
+
+    /** The popup title already identifies the base key; list only the remaining chord keys. */
+    public static MutableComponent additionalKeys(List<Component> keys) {
+        MutableComponent joined = Component.empty();
+        boolean first = true;
+        for (Component key : keys) {
+            if (key.getString().isBlank()) continue;
+            if (!first) joined.append(" ");
+            joined.append("+ ").append(key);
+            first = false;
         }
         return joined;
     }

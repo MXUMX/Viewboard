@@ -86,5 +86,9 @@
   "viewboard.key.keyboard.world.2": "International Key 2 (W2)",
   "viewboard.key.keyboard_code": "Key %s",
   "viewboard.key.scancode": "Scan Code %s",
-  "viewboard.key.mouse_code": "Mouse %s"
+  "viewboard.key.mouse_code": "Mouse %s",
+  "viewboard.modifier.shift": "SHIFT",
+  "viewboard.modifier.control": "CTRL",
+  "viewboard.modifier.command": "CMD",
+  "viewboard.modifier.alt": "ALT"
 }
