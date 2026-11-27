@@ -43,7 +43,10 @@ public final class KeybindTooltips {
         var current = states.stream().filter(state -> state.keybindId().equals(mapping.getName())).findFirst();
         if (current.isEmpty()) return new Content(mapping.getTranslatedKeyMessage(), List.of(bindingLabel(mapping)));
         var key = current.get().effectiveKey();
-        return forKey(key, key.isUnknown() ? List.of(current.get()) : states);
+        Content content = forKey(key, key.isUnknown() ? List.of(current.get()) : states);
+        MutableComponent suffix = modifierSuffix(current.get());
+        return suffix.getString().isBlank() ? content
+            : new Content(content.title().copy().append(suffix), content.body());
     }
 
     public static Content forKey(SerializedKey key, List<ViewBoardKeybindRules.KeyBindingState> states) {
@@ -66,11 +69,7 @@ public final class KeybindTooltips {
             List<Component> ignoredLabels = new ArrayList<>();
             for (var state : matching) {
                 var label = bindingLabel(state.mapping());
-                if (!state.effectiveModifier().name().equals("NONE")) {
-                    label.append(secondary(Component.literal(" (")
-                        .append(additionalKeys(List.of(ViewBoardKeybindRules.displayModifierName(state.effectiveModifier()))))
-                        .append(")")));
-                }
+                label.append(modifierSuffix(state));
                 if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
                     .append(group(state.groupName(), false));
                 (state.ignored() ? ignoredLabels : activeLabels).add(label);
@@ -120,6 +119,12 @@ public final class KeybindTooltips {
             joined.append(bindings.get(i));
         }
         return joined;
+    }
+
+    private static MutableComponent modifierSuffix(ViewBoardKeybindRules.KeyBindingState state) {
+        Component name = ViewBoardKeybindRules.displayModifierName(state.effectiveModifier());
+        return name.getString().isBlank() ? Component.empty()
+            : secondary(Component.literal(" (").append(additionalKeys(List.of(name))).append(")"));
     }
 
     /** The popup title already identifies the base key; list only the remaining chord keys. */
