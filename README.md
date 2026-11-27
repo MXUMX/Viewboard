@@ -118,7 +118,9 @@ The following defaults preserve the full mod experience:
 Long entries wrap only when they exceed the available tooltip width. Both pages show
 `[Mod] Keybind` with the same group details. The popup title identifies the base
 key, so shortcut suffixes show only additional keys, for example `(+ SHIFT)` or
-`(+ CMD)`. Ignored bindings appear in a separate
+`(+ CMD)`. In controls, the title also includes the hovered binding's modifier;
+Keyboard View keeps a physical-key title. The binding lists share the same formatting.
+Ignored bindings appear in a separate
 `Ignored:` section at the end, shown only when ignored bindings use the key.
 Compact mode joins names within each section while keeping the section heading
 on its own line. Names retain normal text styling: ignoring a binding excludes
