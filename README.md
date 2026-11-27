@@ -117,7 +117,9 @@ The following defaults preserve the full mod experience:
 Long entries wrap only when they exceed the available tooltip width. Both pages show
 `[Mod] Keybind` with the same group details. The popup title identifies the base
 key, so shortcut suffixes show only additional keys, for example `(+ SHIFT)` or
-`(+ CMD)`. Ignored bindings appear in a separate
+`(+ CMD)`. In controls, the title also includes the hovered binding's modifier;
+Keyboard View keeps a physical-key title. The binding lists share the same formatting.
+Ignored bindings appear in a separate
 `Ignored:` section at the end, shown only when ignored bindings use the key.
 Compact mode joins names within each section while keeping the section heading
 on its own line. Names retain normal text styling: ignoring a binding excludes
@@ -147,3 +149,9 @@ width choices are retained. Disabling groups restores original bindings only whe
 they still match the group trigger. Re-enabling groups remembers key changes made
 while disabled before applying shared triggers again. The per-member `suspended`
 field is maintained automatically; leave it unchanged when editing the config.
+
+On NeoForge versions with release-based key capture, ViewBoard clears idle capture
+buffers between binding sessions. This also handles replacement controls screens
+that finish a shortcut on key-down, preventing stale held-key flags from blocking
+the next modifier-only binding. Native modifier selection and gameplay rules remain
+those of the loader.
