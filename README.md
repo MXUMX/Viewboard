@@ -116,7 +116,9 @@ The following defaults preserve the full mod experience:
 `compactTooltips` applies to both controls and Keyboard View hover popups. The default,
 `false`, starts each keybind on its own row. Set it to `true` for a comma-separated list.
 Long entries wrap only when they exceed the available tooltip width. Both pages show
-`[Mod] Keybind` with the same group details. Ignored bindings appear in a separate
+`[Mod] Keybind` with the same group details. The popup title identifies the base
+key, so shortcut suffixes show only additional keys, for example `(+ SHIFT)` or
+`(+ CMD)`. Ignored bindings appear in a separate
 `Ignored:` section at the end, shown only when ignored bindings use the key.
 Compact mode joins names within each section while keeping the section heading
 on its own line. Names retain normal text styling: ignoring a binding excludes
