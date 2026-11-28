@@ -191,7 +191,9 @@ public final class ViewBoardClientEvents {
             Component label = ViewBoardKeybindRules.categoryLabel(category);
             var title = ControlsScreenBridge.categoryTitleBounds(entries.get(index), label, screen.width / 2, bottom);
             int y = title.y() - rowActionTextOffset(16);
-            int groupX = title.x() + title.width() + 6;
+            int buttonCount = (RULES.config().groupsEnabled() ? 1 : 0) + (RULES.config().ignoreEnabled() ? 1 : 0);
+            int buttonsWidth = buttonCount * 16 + Math.max(0, buttonCount - 1) * 2;
+            int groupX = title.x() - 6 - buttonsWidth;
             int ignoreX = groupX + (RULES.config().groupsEnabled() ? 18 : 0);
             if (RULES.config().groupsEnabled()) actions.add(new RowAction(null, RowActionType.GROUP,
                 groupX, y, 16, 16, Component.literal("G"), Component.translatable("viewboard.category.group", label), category));
