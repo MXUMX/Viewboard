@@ -26,6 +26,7 @@ public final class ViewBoardKeybindRules {
     private ViewBoardClientConfig config = new ViewBoardClientConfig();
     private boolean loaded;
     private boolean syncInProgress;
+    private int batchDepth;
 
     private ViewBoardKeybindRules() {
     }
@@ -71,19 +72,50 @@ public final class ViewBoardKeybindRules {
     }
 
     public boolean isIgnored(KeyMapping mapping) {
-        return this.config().ignoreEnabled() && this.config.ignoredBindings().contains(mapping.getName());
+        return this.config().bindingIgnored(mapping.getName(), categoryString(mapping));
     }
 
     public void setIgnored(KeyMapping mapping, boolean ignored) {
         if (!this.config().ignoreEnabled()) {
             return;
         }
-        if (ignored) {
-            this.config().ignoredBindings().add(mapping.getName());
-        } else {
-            this.config().ignoredBindings().remove(mapping.getName());
-        }
+        this.config.setBindingIgnored(mapping.getName(), categoryString(mapping), ignored);
         this.save();
+    }
+
+    public static Component categoryLabel(String category) {
+        return Component.translatable(KeybindCategories.translationKey(category));
+    }
+
+    public List<KeyMapping> categoryMappings(String category) {
+        return java.util.Arrays.stream(Minecraft.getInstance().options.keyMappings)
+            .filter(mapping -> categoryString(mapping).equals(category)).toList();
+    }
+
+    public boolean categoryIgnored(String category) {
+        var mappings = this.categoryMappings(category);
+        return !mappings.isEmpty() && mappings.stream().allMatch(this::isIgnored);
+    }
+
+    public void setCategoryIgnored(String category, boolean ignored) {
+        if (!this.config().ignoreEnabled()) return;
+        this.config.setCategoryIgnored(category, this.categoryMappings(category).stream().map(KeyMapping::getName).toList(), ignored);
+        this.save();
+    }
+
+    public void assignCategoryToGroup(String category, String groupId) {
+        if (!this.config().groupsEnabled()) return;
+        this.batchDepth++;
+        try {
+            for (KeyMapping mapping : this.categoryMappings(category)) {
+                if (groupId == null) this.removeFromGroup(mapping);
+                else if (this.groupFor(mapping).map(group -> !group.id().equals(groupId)).orElse(true))
+                    this.assignToGroup(mapping, groupId);
+            }
+        } finally {
+            this.batchDepth--;
+            this.save();
+        }
     }
 
     public Optional<KeybindGroupConfig> groupFor(KeyMapping mapping) {
@@ -363,10 +395,11 @@ public final class ViewBoardKeybindRules {
     }
 
     public static String categoryString(KeyMapping mapping) {
-        return String.valueOf(mapping.getCategory());
+        return KeybindCategories.id(mapping.getCategory());
     }
 
     public void save() {
+        if (this.batchDepth > 0) return;
         this.ensureLoaded();
         ViewBoardConfigStore.save(this.config);
         Minecraft minecraft = Minecraft.getInstance();
