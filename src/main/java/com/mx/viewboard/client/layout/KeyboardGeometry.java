@@ -29,6 +29,20 @@ public final class KeyboardGeometry {
         return new Placement(unitSize, Math.round(originX), Math.round(originY));
     }
 
+    /** Preserve readable keys when height is scarce; the caller clips and scrolls the viewport. */
+    public static ScrollPlacement fitScrollable(Bounds bounds, int screenWidth, int top, int bottom, int offset) {
+        var fitted = fit(bounds, screenWidth, top, bottom);
+        int widthFit = Math.max(0, (int) Math.floor(Math.max(0, screenWidth - 48) / bounds.width()));
+        int unit = Math.min(widthFit, Math.max(18, fitted.unitSize()));
+        int maxScroll = Math.max(0, (int) Math.ceil(bounds.height() * unit) - Math.max(0, bottom - top));
+        int scroll = Math.max(0, Math.min(offset, maxScroll));
+        int x = Math.round((screenWidth - bounds.width() * unit) / 2 - bounds.minX() * unit);
+        int y = maxScroll == 0 ? fitted.originY() : Math.round(top - bounds.minY() * unit) - scroll;
+        return new ScrollPlacement(unit, x, y, scroll, maxScroll);
+    }
+
+    public record ScrollPlacement(int unitSize, int originX, int originY, int offset, int maxScroll) {}
+
     public record Bounds(float minX, float minY, float maxX, float maxY) {
         public float width() { return maxX - minX; }
         public float height() { return maxY - minY; }

@@ -9,7 +9,11 @@
     "ControlsTooltipLayerMixin",
     "PopupScrollMixin",
     "RebindingTooltipMixin",
-    "KeyBindsCaptureStateMixin"
+    "KeyBindsCaptureStateMixin",
+    "KeybindConflictStripeMixin",
+    "KeyBindsScreenAccessor",
+    "KeyEntryAccessor",
+    "SelectionListAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
