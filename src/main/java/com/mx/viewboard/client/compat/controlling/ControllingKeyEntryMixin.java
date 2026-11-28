@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import net.minecraft.client.gui.GuiGraphics;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -76,4 +78,11 @@ public abstract class ControllingKeyEntryMixin {
         Object list = viewboard$getField(self, "this$0");
         return (KeyBindsScreen) viewboard$getField(list, "controlsScreen");
     }
+    @Redirect(method = "*",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V", remap = true), require = 0, remap = false)
+    private void viewboard$omitConflictStripe(GuiGraphics graphics, int left, int top, int right, int bottom, int color) {
+        // Match the draw call across render-method renames and loader mappings.
+        // Controlling's optional replacement row has the same decorative stripe.
+    }
+
 }

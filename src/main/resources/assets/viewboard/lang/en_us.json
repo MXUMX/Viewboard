@@ -90,5 +90,15 @@
   "viewboard.modifier.shift": "SHIFT",
   "viewboard.modifier.control": "CTRL",
   "viewboard.modifier.command": "CMD",
-  "viewboard.modifier.alt": "ALT"
+  "viewboard.modifier.alt": "ALT",
+  "viewboard.legend.single_short": "Used",
+  "viewboard.legend.conflict_short": "Conflict",
+  "viewboard.legend.unused_short": "Unused",
+  "viewboard.keyboard.scroll": "Scroll to view more keys",
+  "viewboard.category.group": "Add all bindings in %s to a group",
+  "viewboard.category.ignore": "Ignore all bindings in %s",
+  "viewboard.category.unignore": "Unignore all bindings in %s",
+  "viewboard.groups.subtitle_category": "Editing section: %s (%s bindings)",
+  "viewboard.groups.quick_add_category": "Add all",
+  "viewboard.groups.quick_remove_category": "Remove all"
 }
