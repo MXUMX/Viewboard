@@ -2,6 +2,7 @@ package com.mx.viewboard.client.mixin;
 
 import com.mx.viewboard.client.ControlsScreenBridge;
 import com.mx.viewboard.client.GroupEditorScreen;
+import com.mx.viewboard.client.KeybindTooltips;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,9 @@ public abstract class KeyEntryPresentationMixin {
 
     @Unique
     private Button viewboard$groupButton;
+
+    @Unique
+    private Component viewboard$groupTooltipMessage;
 
     @Unique
     private Button viewboard$ignoreButton;
@@ -117,7 +121,7 @@ public abstract class KeyEntryPresentationMixin {
                 if (Minecraft.getInstance().screen instanceof KeyBindsScreen screen) {
                     Minecraft.getInstance().setScreen(new GroupEditorScreen(screen, this.key));
                 }
-            }).bounds(0, 0, 16, 16).tooltip(Tooltip.create(Component.translatable("viewboard.controls.button.group"))).build();
+            }).bounds(0, 0, 16, 16).build();
         }
         if (this.viewboard$ignoreButton == null) {
             this.viewboard$ignoreButton = Button.builder(Component.literal("I"), button -> {
@@ -125,6 +129,11 @@ public abstract class KeyEntryPresentationMixin {
                 rules.setIgnored(this.key, !rules.isIgnored(this.key));
                 this.viewboard$applyPresentation();
             }).bounds(0, 0, 16, 16).build();
+        }
+        Component groupTooltip = KeybindTooltips.groupButtonTooltip(this.key);
+        if (!groupTooltip.equals(this.viewboard$groupTooltipMessage)) {
+            this.viewboard$groupTooltipMessage = groupTooltip;
+            this.viewboard$groupButton.setTooltip(Tooltip.create(groupTooltip));
         }
         this.viewboard$groupButton.visible = ViewBoardKeybindRules.getInstance().config().controlsRowButtonsVisible() && ViewBoardKeybindRules.getInstance().config().groupsEnabled();
         this.viewboard$groupButton.active = this.viewboard$groupButton.visible;

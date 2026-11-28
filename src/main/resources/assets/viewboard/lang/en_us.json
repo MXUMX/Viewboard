@@ -2,6 +2,7 @@
   "viewboard.button.open": "Keyboard View",
   "viewboard.controls.no_conflict": "No conflicts",
   "viewboard.controls.button.group": "Edit groups for this keybind",
+  "viewboard.controls.button.group_assigned": "Edit group: %s",
   "viewboard.controls.button.ignore_on": "Ignore Conflict: On",
   "viewboard.controls.button.ignore_off": "Ignore Conflict: Off",
   "viewboard.controls.width": "Width: %s",
