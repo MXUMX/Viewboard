@@ -18,19 +18,22 @@ import net.minecraft.network.chat.Component;
 public final class ControlsScreenBridge {
     private static final ViewBoardKeybindRules RULES = ViewBoardKeybindRules.getInstance();
 
-    /** Use the title widget's rendered bounds when available, including font/style padding. */
+    /** Measure the visible title text, excluding the focus widget's padding. */
     public static com.mx.viewboard.client.tooltip.PopupViewport.Rect categoryTitleBounds(
         Object entry, Component label, int centerX, int rowBottom) {
+        var font = net.minecraft.client.Minecraft.getInstance().font;
         if (entry instanceof KeyBindsList.Entry header) {
             for (var child : header.children()) {
                 if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
                     && widget.getMessage().getString().equals(label.getString())) {
+                    int textWidth = font.width(widget.getMessage());
                     return new com.mx.viewboard.client.tooltip.PopupViewport.Rect(
-                        widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+                        widget.getX() + (widget.getWidth() - textWidth) / 2,
+                        widget.getY() + (widget.getHeight() - font.lineHeight) / 2,
+                        textWidth, font.lineHeight);
                 }
             }
         }
-        var font = net.minecraft.client.Minecraft.getInstance().font;
         int width = font.width(label);
         // Older lists draw their category text at the bottom of the row's padded content.
         return new com.mx.viewboard.client.tooltip.PopupViewport.Rect(centerX - width / 2,
