@@ -797,7 +797,6 @@ public final class GroupEditorScreen extends Screen {
             if (focusCategory != null && this.quickWidth > 0 && this.isInsideQuickButton(mouseX, mouseY)) {
                 boolean remove = categoryInGroup(this.group.id());
                 rules.assignCategoryToGroup(focusCategory, remove ? null : this.group.id());
-                selectedGroupId = this.group.id();
                 refreshAll();
                 return true;
             }
@@ -807,7 +806,6 @@ public final class GroupEditorScreen extends Screen {
                     rules.removeFromGroup(focusMapping);
                 } else if (currentGroup == null) {
                     rules.assignToGroup(focusMapping, this.group.id());
-                    selectedGroupId = this.group.id();
                 }
                 refreshAll();
                 return true;
