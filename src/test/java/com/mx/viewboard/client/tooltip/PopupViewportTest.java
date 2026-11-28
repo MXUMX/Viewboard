@@ -93,4 +93,17 @@ class PopupViewportTest {
         assertEquals(30 + 2 * PopupViewport.PADDING, first.bounds().width());
     }
 
+    @Test
+    void tallTooltipStillFollowsTheCursorWhenItsBoundsCoverTheCursor() {
+        var first = PopupViewport.fit(960, 180, 200, 90, 280, 1, 100, 10).orElseThrow();
+        assertTrue(first.maxScroll() > 0);
+        assertTrue(first.bounds().contains(220, 95));
+        var moved = PopupViewport.fit(960, 180, 220, 95, 280, 1, 100, 10).orElseThrow();
+        assertEquals(20, moved.bounds().x() - first.bounds().x());
+        assertEquals(first.visibleLines(), moved.visibleLines());
+        assertEquals(first.maxScroll(), moved.maxScroll());
+        assertTrue(moved.bounds().y() >= PopupViewport.MARGIN);
+        assertTrue(moved.bounds().y() + moved.bounds().height() <= 180 - PopupViewport.MARGIN);
+    }
+
 }
