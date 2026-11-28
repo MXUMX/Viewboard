@@ -43,13 +43,18 @@ public final class KeybindTooltips {
         var current = states.stream().filter(state -> state.keybindId().equals(mapping.getName())).findFirst();
         if (current.isEmpty()) return new Content(mapping.getTranslatedKeyMessage(), List.of(bindingLabel(mapping)));
         var key = current.get().effectiveKey();
-        Content content = forKey(key, key.isUnknown() ? List.of(current.get()) : states);
+        Content content = forKey(key, key.isUnknown() ? List.of(current.get()) : states, current.get());
         MutableComponent suffix = modifierSuffix(current.get());
         return suffix.getString().isBlank() ? content
             : new Content(content.title().copy().append(suffix), content.body());
     }
 
     public static Content forKey(SerializedKey key, List<ViewBoardKeybindRules.KeyBindingState> states) {
+        return forKey(key, states, null);
+    }
+
+    private static Content forKey(SerializedKey key, List<ViewBoardKeybindRules.KeyBindingState> states,
+                                  ViewBoardKeybindRules.KeyBindingState hoveredBinding) {
         var matching = states.stream().filter(state -> state.effectiveKey().equals(key))
             .sorted(Comparator.comparing(ViewBoardKeybindRules.KeyBindingState::ignored)
                 .thenComparing(state -> KeybindModNames.modName(state.mapping()).getString(), String.CASE_INSENSITIVE_ORDER)
@@ -57,6 +62,9 @@ public final class KeybindTooltips {
                 .thenComparing(ViewBoardKeybindRules.KeyBindingState::keybindId))
             .toList();
         List<Component> body = new ArrayList<>();
+        var context = hoveredBinding != null ? hoveredBinding : matching.size() == 1 ? matching.get(0) : null;
+        String standaloneGroupBinding = context != null && context.groupName() != null ? context.keybindId() : null;
+        if (standaloneGroupBinding != null) body.add(group(context.groupName(), context.ignored()));
         if (matching.isEmpty()) {
             body.add(secondary(Component.translatable("viewboard.tooltip.unused")));
         } else {
@@ -70,7 +78,7 @@ public final class KeybindTooltips {
             for (var state : matching) {
                 var label = bindingLabel(state.mapping());
                 label.append(modifierSuffix(state));
-                if (state.groupName() != null) label.append(secondary(Component.literal(" · ")))
+                if (state.groupName() != null && !state.keybindId().equals(standaloneGroupBinding)) label.append(secondary(Component.literal(" · ")))
                     .append(group(state.groupName(), false));
                 (state.ignored() ? ignoredLabels : activeLabels).add(label);
             }
@@ -147,6 +155,13 @@ public final class KeybindTooltips {
             .append(Component.translatable(mapping.getName())
                 .withStyle(style -> style.withColor(TEXT).withItalic(false)
                     .withBold(false).withStrikethrough(false)));
+    }
+
+    public static Component groupButtonTooltip(KeyMapping mapping) {
+        return ViewBoardKeybindRules.getInstance().groupFor(mapping)
+            .<Component>map(assigned -> Component.translatable("viewboard.controls.button.group_assigned", assigned.name())
+                .withStyle(style -> style.withColor(GROUP).withBold(false)))
+            .orElseGet(() -> Component.translatable("viewboard.controls.button.group"));
     }
 
     public static MutableComponent group(String name, boolean ignored) {
