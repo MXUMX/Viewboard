@@ -155,7 +155,7 @@ public final class ViewBoardClientEvents {
             if (top == Integer.MIN_VALUE || bottom == Integer.MIN_VALUE || bottom <= listTop || top >= listBottom) return;
             Component label = ViewBoardKeybindRules.categoryLabel(category);
             var title = ControlsScreenBridge.categoryTitleBounds(entries.get(index), label, screen.width / 2, bottom);
-            int y = Math.max(top, Math.min(bottom - 16, title.y() + (title.height() - 16) / 2));
+            int y = title.y() - rowActionTextOffset(16);
             int groupX = title.x() + title.width() + 6;
             int ignoreX = groupX + (RULES.config().groupsEnabled() ? 18 : 0);
             if (RULES.config().groupsEnabled()) actions.add(new RowAction(null, RowActionType.GROUP,
@@ -420,8 +420,12 @@ public final class ViewBoardClientEvents {
 
         // Account for the font's trailing spacing so the visible letter is centered.
         int textX = action.x() + (action.width() - Minecraft.getInstance().font.width(action.label())) / 2 + 1;
-        int textY = action.y() + (action.height() - Minecraft.getInstance().font.lineHeight) / 2 + 1;
+        int textY = action.y() + rowActionTextOffset(action.height());
         graphics.text(Minecraft.getInstance().font, action.label(), textX, textY, 0xFFFFFFFF, false);
+    }
+
+    private static int rowActionTextOffset(int height) {
+        return (height - Minecraft.getInstance().font.lineHeight) / 2 + 1;
     }
 
     private static void performRowAction(KeyBindsScreen screen, RowAction action) {
