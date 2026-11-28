@@ -3,12 +3,16 @@ package com.mx.viewboard.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mx.viewboard.client.keybind.KeybindGroupConfig;
 import com.mx.viewboard.client.keybind.KeybindMemberConfig;
-import com.mx.viewboard.client.keybind.KeyModifier;
 import com.mx.viewboard.client.keybind.SerializedKey;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
+import java.util.Optional;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.util.FormattedCharSequence;
+import com.mx.viewboard.client.layout.ManagementScreenLayout;
 import java.util.Locale;
 import java.util.Objects;
 import net.minecraft.client.KeyMapping;
@@ -18,7 +22,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import com.mx.viewboard.client.keybind.KeyModifier;
 
 public final class GroupEditorScreen extends Screen {
     private static final int COLOR_TEXT = 0xFFFFFFFF;
@@ -32,12 +39,13 @@ public final class GroupEditorScreen extends Screen {
     private static final int ROW_HEIGHT = 32;
     private static final int MEMBER_ROW_HEIGHT = 24;
     private static final int PADDING = 12;
-    private static final int HEADER_TOP = 24;
     private static final int FOOTER_H = 34;
-    private static final int TOOLBAR_H = 24;
 
+    private ManagementScreenLayout.Plan frame;
+    private List<FormattedCharSequence> subtitleLines = List.of();
     private final Screen parent;
     private final KeyMapping focusMapping;
+    private final String focusCategory;
     private final ViewBoardKeybindRules rules = ViewBoardKeybindRules.getInstance();
 
     private EditBox searchBox;
@@ -46,6 +54,7 @@ public final class GroupEditorScreen extends Screen {
     private Button newGroupButton;
     private Button backButton;
     private GroupsList groupsList;
+    private MembersList membersList;
 
     private Button panelCloseButton;
     private Button renameButton;
@@ -75,7 +84,6 @@ public final class GroupEditorScreen extends Screen {
     private int panelWidth;
     private int panelHeight;
     private int memberListTop;
-    private int memberListHeight;
     private boolean narrowPanel;
 
     public GroupEditorScreen(Screen parent) {
@@ -83,9 +91,24 @@ public final class GroupEditorScreen extends Screen {
     }
 
     public GroupEditorScreen(Screen parent, KeyMapping focusMapping) {
+        this(parent, focusMapping, null);
+    }
+
+    private GroupEditorScreen(Screen parent, KeyMapping focusMapping, String focusCategory) {
         super(Component.translatable("viewboard.groups.title"));
         this.parent = parent;
         this.focusMapping = focusMapping;
+        this.focusCategory = focusCategory;
+    }
+
+    public static GroupEditorScreen forCategory(Screen parent, String category) {
+        return new GroupEditorScreen(parent, null, category);
+    }
+
+    private boolean categoryInGroup(String groupId) {
+        var mappings = this.rules.categoryMappings(this.focusCategory);
+        return !mappings.isEmpty() && mappings.stream().allMatch(mapping ->
+            this.rules.groupFor(mapping).map(group -> group.id().equals(groupId)).orElse(false));
     }
 
     @Override
@@ -118,6 +141,8 @@ public final class GroupEditorScreen extends Screen {
             .build());
 
         this.groupsList = this.addRenderableWidget(new GroupsList(Minecraft.getInstance(), this.width, this.height, this.listTop, ROW_HEIGHT));
+        this.membersList = this.addRenderableWidget(new MembersList(Minecraft.getInstance(), this.width, this.height, this.listTop, MEMBER_ROW_HEIGHT));
+
         this.panelCloseButton = this.addRenderableWidget(Button.builder(Component.literal("X"), button -> {
             this.selectedGroupId = null;
             this.selectedMemberKeybindId = null;
@@ -179,8 +204,8 @@ public final class GroupEditorScreen extends Screen {
     }
 
     @Override
-    public void resize(Minecraft minecraft, int width, int height) {
-        super.resize(minecraft, width, height);
+    public void resize(int width, int height) {
+        super.resize(width, height);
         if (this.groupsList == null) {
             return;
         }
@@ -199,28 +224,28 @@ public final class GroupEditorScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         if (this.popupMode != PopupMode.NONE) {
-            if (keyCode == 256) {
+            if (event.key() == 256) {
                 this.closePopup();
                 return true;
             }
-            if (this.popupMode != PopupMode.DELETE && keyCode == 257) {
+            if (this.popupMode != PopupMode.DELETE && event.key() == 257) {
                 this.confirmPopup();
                 return true;
             }
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(event);
         }
 
         if (this.captureMode != CaptureMode.NONE) {
-            if (keyCode == 256) {
+            if (event.key() == 256) {
                 this.captureMode = CaptureMode.NONE;
                 this.pendingModifierKey = null;
                 this.refreshButtons();
                 return true;
             }
 
-            InputConstants.Key inputKey = InputConstants.Type.KEYSYM.getOrCreate(keyCode);
+            InputConstants.Key inputKey = InputConstants.Type.KEYSYM.getOrCreate(event.key());
             KeyModifier modifier = activeModifierForTrigger(inputKey);
             if (KeyModifier.isKeyCodeModifier(inputKey) && modifier == KeyModifier.NONE) {
                 this.pendingModifierKey = SerializedKey.fromInputKey(inputKey);
@@ -231,81 +256,87 @@ public final class GroupEditorScreen extends Screen {
             return true;
         }
 
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+    public boolean keyReleased(KeyEvent event) {
         if (this.captureMode != CaptureMode.NONE && this.pendingModifierKey != null) {
-            SerializedKey releasedKey = SerializedKey.fromInputKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
+            SerializedKey releasedKey = SerializedKey.fromInputKey(InputConstants.Type.KEYSYM.getOrCreate(event.key()));
             if (this.pendingModifierKey.equals(releasedKey)) {
                 this.applyCapturedKey(this.pendingModifierKey, KeyModifier.NONE);
                 return true;
             }
         }
 
-        return super.keyReleased(keyCode, scanCode, modifiers);
+        return super.keyReleased(event);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.popupMode != PopupMode.NONE && !this.isInsidePopup(mouseX, mouseY)) {
+    public Optional<GuiEventListener> getChildAt(double mouseX, double mouseY) {
+        if (this.popupMode != PopupMode.NONE) {
+            return this.firstWidgetAt(List.of(this.popupNameBox, this.popupConfirmButton, this.popupCancelButton), mouseX, mouseY);
+        }
+        if (this.selectedGroup() != null && this.isInsidePanel(mouseX, mouseY)) {
+            var control = this.firstWidgetAt(List.of(this.panelCloseButton, this.renameButton, this.triggerButton,
+                this.deleteButton, this.assignButton, this.removeMemberButton), mouseX, mouseY);
+            if (control.isPresent()) return control;
+            return this.membersList.isMouseOver(mouseX, mouseY) ? Optional.of(this.membersList) : Optional.empty();
+        }
+        return super.getChildAt(mouseX, mouseY);
+    }
+
+    private Optional<GuiEventListener> firstWidgetAt(List<? extends AbstractWidget> widgets, double mouseX, double mouseY) {
+        for (var widget : widgets) {
+            if (widget.visible && widget.isMouseOver(mouseX, mouseY)) return Optional.of(widget);
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (this.popupMode != PopupMode.NONE && !this.isInsidePopup(event.x(), event.y())) {
             return true;
         }
 
         if (this.captureMode != CaptureMode.NONE) {
             this.applyCapturedKey(
-                SerializedKey.fromInputKey(InputConstants.Type.MOUSE.getOrCreate(button)),
+                SerializedKey.fromInputKey(InputConstants.Type.MOUSE.getOrCreate(event.button())),
                 activeModifierForTrigger(null)
             );
             return true;
         }
 
-        if (this.selectedGroup() != null && this.isInsidePanel(mouseX, mouseY)) {
-            if (this.panelCloseButton.mouseClicked(mouseX, mouseY, button)
-                || this.renameButton.mouseClicked(mouseX, mouseY, button)
-                || this.triggerButton.mouseClicked(mouseX, mouseY, button)
-                || this.deleteButton.mouseClicked(mouseX, mouseY, button)
-                || this.assignButton.mouseClicked(mouseX, mouseY, button)
-                || this.removeMemberButton.mouseClicked(mouseX, mouseY, button)
-                || this.clickMemberList(mouseX, mouseY)) {
-                return true;
-            }
-            return true;
-        }
 
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderMenuBackground(guiGraphics);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        int left = PADDING;
-        int right = this.width - PADDING;
-        int top = HEADER_TOP;
-        int bottom = this.height - FOOTER_H;
+        int left = 0;
+        int right = this.width;
+        int top = this.frame.listTop();
+        int bottom = this.frame.footerTop();
 
+        // Keep Minecraft's background in the header and footer.
         guiGraphics.fill(left, top, right, bottom, COLOR_PANEL);
         guiGraphics.fill(left, top, right, top + 1, COLOR_BORDER);
         guiGraphics.fill(left, bottom - 1, right, bottom, COLOR_BORDER);
         guiGraphics.fill(left, top, left + 1, bottom, COLOR_BORDER);
         guiGraphics.fill(right - 1, top, right, bottom, COLOR_BORDER);
 
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
-        if (this.focusMapping != null) {
-            guiGraphics.drawCenteredString(this.font, Component.translatable("viewboard.groups.subtitle_keybind", Component.translatable(this.focusMapping.getName())), this.width / 2, 18, COLOR_SUBTEXT);
+        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, this.frame.titleY(), COLOR_TEXT);
+        int subtitleY = this.frame.subtitleY();
+        for (var line : this.subtitleLines) {
+            guiGraphics.drawCenteredString(this.font, line, this.width / 2, subtitleY, COLOR_SUBTEXT);
+            subtitleY += this.font.lineHeight + 1;
         }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (this.selectedGroup() != null) {
             this.renderPanel(guiGraphics, mouseX, mouseY, partialTick);
-            this.renderMemberList(guiGraphics, mouseX, mouseY);
+            this.membersList.render(guiGraphics, mouseX, mouseY, partialTick);
             this.panelCloseButton.render(guiGraphics, mouseX, mouseY, partialTick);
             this.renameButton.render(guiGraphics, mouseX, mouseY, partialTick);
             this.triggerButton.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -382,89 +413,21 @@ public final class GroupEditorScreen extends Screen {
         }
     }
 
-    private void renderMemberList(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        KeybindGroupConfig group = this.selectedGroup();
-        if (group == null || group.members().isEmpty()) {
-            return;
-        }
-
-        int x = this.memberListX();
-        int y = this.memberListTop;
-        int width = this.memberListWidth();
-        int height = this.memberListHeight;
-        int bottom = y + height;
-
-        guiGraphics.fill(x, y, x + width, bottom, 0xAA050505);
-        guiGraphics.fill(x, y, x + width, y + 1, COLOR_BORDER);
-        guiGraphics.fill(x, bottom - 1, x + width, bottom, COLOR_BORDER);
-        guiGraphics.fill(x, y, x + 1, bottom, COLOR_BORDER);
-        guiGraphics.fill(x + width - 1, y, x + width, bottom, COLOR_BORDER);
-
-        guiGraphics.enableScissor(x + 1, y + 1, x + width - 1, bottom - 1);
-        int rowY = y + 6;
-        int rowWidth = width - 12;
-        for (KeybindMemberConfig member : group.members()) {
-            if (rowY + MEMBER_ROW_HEIGHT > bottom - 2) {
-                break;
-            }
-
-            boolean selected = member.keybindId().equals(this.selectedMemberKeybindId);
-            boolean hovered = mouseX >= x + 6 && mouseX < x + 6 + rowWidth && mouseY >= rowY && mouseY < rowY + MEMBER_ROW_HEIGHT;
-            int rowColor = selected ? COLOR_ACCENT : hovered ? 0x55363636 : 0x33242424;
-            guiGraphics.fill(x + 6, rowY + 2, x + 6 + rowWidth, rowY + MEMBER_ROW_HEIGHT - 2, rowColor);
-            guiGraphics.drawString(this.font, truncate(mappingName(member.keybindId()).getString(), rowWidth - 12), x + 12, rowY + 7, COLOR_TEXT, false);
-            rowY += MEMBER_ROW_HEIGHT;
-        }
-        guiGraphics.disableScissor();
-    }
-
-    private boolean clickMemberList(double mouseX, double mouseY) {
-        KeybindGroupConfig group = this.selectedGroup();
-        if (group == null || group.members().isEmpty()) {
-            return false;
-        }
-
-        int x = this.memberListX();
-        int y = this.memberListTop;
-        int width = this.memberListWidth();
-        int height = this.memberListHeight;
-        if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height) {
-            return false;
-        }
-
-        int index = ((int) mouseY - y - 6) / MEMBER_ROW_HEIGHT;
-        if (index >= 0 && index < group.members().size()) {
-            String keybindId = group.members().get(index).keybindId();
-            this.selectedMemberKeybindId = keybindId.equals(this.selectedMemberKeybindId) ? null : keybindId;
-            this.refreshButtons();
-        }
-        return true;
-    }
-
-    private int memberListX() {
-        return this.panelX + 10;
-    }
-
-    private int memberListWidth() {
-        return Math.max(40, this.panelWidth - 20);
-    }
-
     private void computeLayout() {
-        this.toolbarTop = 32;
-        this.listTop = this.toolbarTop + TOOLBAR_H + 8;
-        this.listBottom = this.height - FOOTER_H - 6;
-        this.narrowPanel = this.width < 560;
-        if (this.narrowPanel) {
-            this.panelWidth = Math.max(220, this.width - PADDING * 4);
-            this.panelHeight = Math.max(120, this.listBottom - this.listTop);
-            this.panelX = (this.width - this.panelWidth) / 2;
-            this.panelY = this.listTop;
-        } else {
-            this.panelWidth = Math.min(340, Math.max(260, this.width / 3));
-            this.panelHeight = Math.max(120, this.listBottom - this.listTop);
-            this.panelX = this.width - PADDING - this.panelWidth;
-            this.panelY = this.listTop;
-        }
+        Component subtitle = this.focusCategory != null
+            ? Component.translatable("viewboard.groups.subtitle_category", ViewBoardKeybindRules.categoryLabel(this.focusCategory), this.rules.categoryMappings(this.focusCategory).size())
+            : this.focusMapping != null ? Component.translatable("viewboard.groups.subtitle_keybind", Component.translatable(this.focusMapping.getName())) : Component.empty();
+        this.subtitleLines = subtitle.getString().isBlank() ? List.of() : this.font.split(subtitle, Math.max(1, this.width - 32));
+        this.frame = ManagementScreenLayout.fit(this.height, this.font.lineHeight, this.subtitleLines.size(), this.width < 380 ? 2 : 1);
+        this.toolbarTop = this.frame.toolbarTop();
+        this.listTop = this.frame.listTop();
+        this.listBottom = this.frame.footerTop();
+        var panel = ManagementScreenLayout.panel(this.width, this.frame);
+        this.narrowPanel = panel.modal();
+        this.panelWidth = panel.width();
+        this.panelHeight = panel.height();
+        this.panelX = panel.x();
+        this.panelY = panel.y();
     }
 
     private void applyLayoutToWidgets() {
@@ -486,7 +449,14 @@ public final class GroupEditorScreen extends Screen {
         this.newGroupButton.setPosition(Math.max(x + clearWidth + 6, right - newWidth), this.toolbarTop);
         this.newGroupButton.setWidth(newWidth);
 
-        this.groupsList.updateSizeAndPosition(this.width, Math.max(40, this.listBottom - this.listTop), this.listTop);
+        if (this.width < 380) {
+            this.searchBox.setWidth(right - left);
+            this.triggerSearchButton.setPosition(left, this.toolbarTop + 24);
+            this.clearTriggerSearchButton.setPosition(left + triggerWidth + 4, this.toolbarTop + 24);
+            this.newGroupButton.setPosition(right - newWidth, this.toolbarTop + 24);
+        }
+
+        this.groupsList.updateSizeAndPosition(this.width, Math.max(40, this.listBottom - this.listTop), 0, this.listTop);
 
         this.panelCloseButton.setPosition(this.panelX + this.panelWidth - 28, this.panelY + 6);
         this.renameButton.setPosition(this.panelX + this.panelWidth - 104, this.panelY + 6);
@@ -504,9 +474,9 @@ public final class GroupEditorScreen extends Screen {
             this.assignButton.setWidth((this.panelWidth - 30) / 2);
             this.removeMemberButton.setPosition(this.assignButton.getX() + this.assignButton.getWidth() + 8, this.panelY + 96);
             this.removeMemberButton.setWidth(this.panelWidth - 20 - this.assignButton.getWidth() - 8);
-            this.memberListTop = this.panelY + 112;
+            this.memberListTop = this.panelY + 124;
         }
-        this.memberListHeight = Math.max(40, this.panelY + this.panelHeight - this.memberListTop - 12);
+        this.membersList.updateSizeAndPosition(this.panelWidth, Math.max(1, this.panelY + this.panelHeight - this.memberListTop - 12), this.panelX, this.memberListTop);
 
         int[] popup = this.popupBounds();
         this.popupNameBox.setPosition(popup[0] + 16, popup[1] + 34);
@@ -525,6 +495,9 @@ public final class GroupEditorScreen extends Screen {
         this.lastSearch = this.searchBox == null ? "" : this.searchBox.getValue();
         if (this.groupsList != null) {
             this.groupsList.refreshEntries();
+        }
+        if (this.membersList != null) {
+            this.membersList.refreshEntries();
         }
         this.refreshButtons();
     }
@@ -550,6 +523,8 @@ public final class GroupEditorScreen extends Screen {
         this.deleteButton.visible = panelOpen;
         this.assignButton.visible = panelOpen;
         this.removeMemberButton.visible = panelOpen;
+        this.membersList.visible = panelOpen;
+        this.membersList.active = panelOpen && !popupOpen;
 
         this.panelCloseButton.active = panelOpen && !popupOpen;
         this.renameButton.active = panelOpen && !popupOpen;
@@ -735,6 +710,13 @@ public final class GroupEditorScreen extends Screen {
         }
 
         @Override
+        public boolean isMouseOver(double mouseX, double mouseY) {
+            return popupMode == PopupMode.NONE
+                && (selectedGroup() == null || !isInsidePanel(mouseX, mouseY))
+                && super.isMouseOver(mouseX, mouseY);
+        }
+
+        @Override
         public int getRowWidth() {
             return Math.max(80, this.width - PADDING * 2 - 18);
         }
@@ -743,6 +725,8 @@ public final class GroupEditorScreen extends Screen {
         public int getRowLeft() {
             return PADDING + 2;
         }
+
+        @Override
         protected int scrollBarX() {
             return this.width - PADDING - 6;
         }
@@ -766,9 +750,16 @@ public final class GroupEditorScreen extends Screen {
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (focusMapping != null && this.quickWidth > 0 && this.isInsideQuickButton(mouseX, mouseY)) {
-                KeybindGroupConfig currentGroup = rules.groupFor(focusMapping).orElse(null);
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            if (focusCategory != null && this.quickWidth > 0 && this.isInsideQuickButton(event.x(), event.y())) {
+                boolean remove = categoryInGroup(this.group.id());
+                rules.assignCategoryToGroup(focusCategory, remove ? null : this.group.id());
+                selectedGroupId = this.group.id();
+                refreshAll();
+                return true;
+            }
+            if (focusMapping != null && this.quickWidth > 0 && this.isInsideQuickButton(event.x(), event.y())) {
+                KeybindGroupConfig currentGroup = focusMapping == null ? null : rules.groupFor(focusMapping).orElse(null);
                 if (currentGroup != null && currentGroup.id().equals(this.group.id())) {
                     rules.removeFromGroup(focusMapping);
                 } else if (currentGroup == null) {
@@ -786,8 +777,11 @@ public final class GroupEditorScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        public void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
             boolean selected = this.group.id().equals(selectedGroupId);
+            int top = this.getY();
+            int left = this.getX();
+            int width = this.getWidth();
             int rowTop = top + 2;
             int rowHeight = ROW_HEIGHT - 4;
 
@@ -797,7 +791,7 @@ public final class GroupEditorScreen extends Screen {
 
             int textRight = left + width - 8;
             this.quickWidth = 0;
-            if (focusMapping != null) {
+            if (focusMapping != null || focusCategory != null) {
                 this.quickWidth = 94;
                 this.quickX = left + width - this.quickWidth - 6;
                 this.quickY = rowTop + 4;
@@ -817,20 +811,18 @@ public final class GroupEditorScreen extends Screen {
         }
 
         private void renderQuickButton(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-            if (this.overlapsOpenPanel()) {
-                return;
-            }
-
-            KeybindGroupConfig currentGroup = rules.groupFor(focusMapping).orElse(null);
-            boolean inThisGroup = currentGroup != null && currentGroup.id().equals(this.group.id());
-            boolean disabled = currentGroup != null && !inThisGroup;
+            KeybindGroupConfig currentGroup = focusMapping == null ? null : rules.groupFor(focusMapping).orElse(null);
+            boolean inThisGroup = focusCategory != null ? categoryInGroup(this.group.id()) : currentGroup != null && currentGroup.id().equals(this.group.id());
+            boolean disabled = focusCategory == null && currentGroup != null && !inThisGroup;
             boolean hovered = this.isInsideQuickButton(mouseX, mouseY);
             int color = disabled ? 0x663A3A3A : hovered ? 0x884E6C98 : 0x664E6C98;
             guiGraphics.fill(this.quickX, this.quickY, this.quickX + this.quickWidth, this.quickY + 20, color);
             guiGraphics.fill(this.quickX, this.quickY, this.quickX + this.quickWidth, this.quickY + 1, COLOR_BORDER);
             guiGraphics.drawCenteredString(
                 font,
-                Component.translatable(inThisGroup ? "viewboard.groups.quick_remove" : disabled ? "viewboard.groups.quick_blocked" : "viewboard.groups.quick_add"),
+                Component.translatable(focusCategory != null
+                    ? (inThisGroup ? "viewboard.groups.quick_remove_category" : "viewboard.groups.quick_add_category")
+                    : inThisGroup ? "viewboard.groups.quick_remove" : disabled ? "viewboard.groups.quick_blocked" : "viewboard.groups.quick_add"),
                 this.quickX + this.quickWidth / 2,
                 this.quickY + 6,
                 disabled ? COLOR_DISABLED : COLOR_TEXT
@@ -841,17 +833,80 @@ public final class GroupEditorScreen extends Screen {
             return mouseX >= this.quickX && mouseX <= this.quickX + this.quickWidth && mouseY >= this.quickY && mouseY <= this.quickY + 20;
         }
 
-        private boolean overlapsOpenPanel() {
-            return selectedGroup() != null
-                && this.quickX < panelX + panelWidth
-                && this.quickX + this.quickWidth > panelX
-                && this.quickY < panelY + panelHeight
-                && this.quickY + 20 > panelY;
+        @Override
+        public Component getNarration() {
+            return Component.literal(this.group.name());
+        }
+    }
+
+    private final class MembersList extends ObjectSelectionList<MemberEntry> {
+        private String displayedGroupId;
+
+        private MembersList(Minecraft minecraft, int width, int height, int top, int itemHeight) {
+            super(minecraft, width, height, top, itemHeight);
+        }
+
+        @Override
+        public boolean isMouseOver(double mouseX, double mouseY) {
+            return this.visible && this.active && super.isMouseOver(mouseX, mouseY);
+        }
+
+        @Override
+        public int getRowWidth() {
+            return Math.max(40, this.width - 18);
+        }
+
+        @Override
+        public int getRowLeft() {
+            return this.getX() + 2;
+        }
+
+        @Override
+        protected int scrollBarX() {
+            return this.getX() + this.width - 8;
+        }
+
+        private void refreshEntries() {
+            double scroll = Objects.equals(this.displayedGroupId, selectedGroupId) ? this.scrollAmount() : 0;
+            this.clearEntries();
+            this.displayedGroupId = selectedGroupId;
+            KeybindGroupConfig group = selectedGroup();
+            if (group != null) {
+                for (KeybindMemberConfig member : group.members()) this.addEntry(new MemberEntry(member.keybindId()));
+            }
+            this.setScrollAmount(scroll);
+        }
+    }
+
+    private final class MemberEntry extends ObjectSelectionList.Entry<MemberEntry> {
+        private final String keybindId;
+
+        private MemberEntry(String keybindId) {
+            this.keybindId = keybindId;
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            selectedMemberKeybindId = this.keybindId.equals(selectedMemberKeybindId) ? null : this.keybindId;
+            refreshButtons();
+            return true;
+        }
+
+        @Override
+        public void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            boolean selected = this.keybindId.equals(selectedMemberKeybindId);
+            int top = this.getY();
+            int left = this.getX();
+            int width = this.getWidth();
+            int rowTop = top + 2;
+            int rowHeight = MEMBER_ROW_HEIGHT - 4;
+            guiGraphics.fill(left, rowTop, left + width, rowTop + rowHeight, selected ? COLOR_ACCENT : hovered ? 0x55363636 : 0x33242424);
+            guiGraphics.drawString(font, truncate(mappingName(this.keybindId).getString(), width - 12), left + 6, rowTop + 6, COLOR_TEXT, false);
         }
 
         @Override
         public Component getNarration() {
-            return Component.literal(this.group.name());
+            return mappingName(this.keybindId);
         }
     }
 

@@ -48,8 +48,8 @@ public enum KeyModifier {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft != null
             && minecraft.getWindow() != null
-            && (InputConstants.isKeyDown(minecraft.getWindow().getWindow(), this.leftKey)
-                || InputConstants.isKeyDown(minecraft.getWindow().getWindow(), this.rightKey));
+            && (InputConstants.isKeyDown(minecraft.getWindow(), this.leftKey)
+                || InputConstants.isKeyDown(minecraft.getWindow(), this.rightKey));
     }
 
     public Component getCombinedName(InputConstants.Key key, Supplier<Component> keyName) {

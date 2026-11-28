@@ -1,5 +1,8 @@
 package com.mx.viewboard.client;
 
+import com.mx.viewboard.client.mixin.SelectionListAccessor;
+import com.mx.viewboard.client.mixin.KeyEntryAccessor;
+import com.mx.viewboard.client.mixin.KeyBindsScreenAccessor;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import com.mx.viewboard.client.keybind.ViewBoardConflictHooks;
 import java.lang.reflect.Field;
@@ -15,7 +18,94 @@ import net.minecraft.network.chat.Component;
 public final class ControlsScreenBridge {
     private static final ViewBoardKeybindRules RULES = ViewBoardKeybindRules.getInstance();
 
+    /** Use the title widget's rendered bounds when available, including font/style padding. */
+    public static com.mx.viewboard.client.tooltip.PopupViewport.Rect categoryTitleBounds(
+        Object entry, Component label, int centerX, int rowBottom) {
+        if (entry instanceof KeyBindsList.Entry header) {
+            for (var child : header.children()) {
+                if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                    && widget.getMessage().getString().equals(label.getString())) {
+                    return new com.mx.viewboard.client.tooltip.PopupViewport.Rect(
+                        widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+                }
+            }
+        }
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        int width = font.width(label);
+        // Older lists draw their category text at the bottom of the row's padded content.
+        return new com.mx.viewboard.client.tooltip.PopupViewport.Rect(centerX - width / 2,
+            rowBottom - 4 - font.lineHeight - 1, width, font.lineHeight);
+    }
+
+    public static KeyBindsList keyBindsList(KeyBindsScreen screen) throws ReflectiveOperationException {
+        if (screen instanceof KeyBindsScreenAccessor access) return access.viewboard$keyBindsList();
+        Field field = field(screen.getClass(), "keyBindsList");
+        field.setAccessible(true);
+        return (KeyBindsList) field.get(screen);
+    }
+
+    public static Integer listMetric(Object target, String name) {
+        if (!(target instanceof KeyBindsList list)) return null;
+        return switch (name) {
+            case "getX" -> list.getX();
+            case "getY" -> list.getY();
+            case "getRight" -> list.getRight();
+            case "getBottom" -> list.getBottom();
+            case "getRowLeft" -> target instanceof SelectionListAccessor access ? access.viewboard$rowLeft() : null;
+            default -> null;
+        };
+    }
+
     private ControlsScreenBridge() {}
+
+    /** Resolve the visible hovered row directly, independent of native tooltip timers/caches. */
+    public static boolean offerHoveredTooltip(KeyBindsScreen screen, int mouseX, int mouseY) {
+        if (screen.selectedKey != null || !RULES.config().rulesEnabled()) return false;
+        if (com.mx.viewboard.client.compat.ControllingDropdown.bounds(screen)
+            .filter(box -> box.contains(mouseX, mouseY)).isPresent()) return false;
+        try {
+            Object rawList = keyBindsList(screen);
+            if (!(rawList instanceof KeyBindsList list) || !list.isMouseOver(mouseX, mouseY)) return false;
+            int index = 0;
+            for (Object entry : list.children()) {
+                int row = index++;
+                Integer top = rowBoundary(list, "getRowTop", row);
+                Integer bottom = rowBoundary(list, "getRowBottom", row);
+                if (top == null || bottom == null || mouseY < top || mouseY >= bottom) continue;
+                try {
+                    KeyMapping mapping = mappingField(entry);
+                    if (mapping == null) continue;
+                    Button button = buttonField(entry, "changeButton", "btnChangeKeyBinding");
+                    var bounds = com.mx.viewboard.client.tooltip.ViewBoardPopup.bounds(button);
+                    if (button.visible && bounds.contains(mouseX, mouseY)) {
+                        com.mx.viewboard.client.tooltip.ViewBoardPopup.offer(screen, mapping.getName(),
+                            KeybindTooltips.forMapping(mapping, RULES.collectBindingStates()), bounds);
+                        break;
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                    // Category rows have no mapping or change button.
+                }
+            }
+            return true;
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
+    }
+
+    private static Integer rowBoundary(Object list, String name, int row) throws ReflectiveOperationException {
+        if (list instanceof SelectionListAccessor access) return name.equals("getRowTop")
+            ? access.viewboard$rowTop(row) : access.viewboard$rowBottom(row);
+        for (Class<?> type = list.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                var method = type.getDeclaredMethod(name, int.class);
+                method.setAccessible(true);
+                return ((Number) method.invoke(list, row)).intValue();
+            } catch (NoSuchMethodException ignored) {
+                // Selection-list implementations can inherit their row geometry.
+            }
+        }
+        return null;
+    }
 
     public static void decorate(KeyBindsScreen screen) {
         if (!RULES.config().rulesEnabled()) {
@@ -26,9 +116,7 @@ public final class ControlsScreenBridge {
         List<ViewBoardKeybindRules.KeyBindingState> states = RULES.collectBindingStates();
 
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object rawList = listField.get(screen);
+            Object rawList = keyBindsList(screen);
 
             if (!(rawList instanceof KeyBindsList keyBindsList)) {
                 return;
@@ -46,41 +134,20 @@ public final class ControlsScreenBridge {
 
     private static void decorateEntry(KeyBindsScreen screen, Object entry, List<ViewBoardKeybindRules.KeyBindingState> states) {
         try {
-            Class<?> clazz = entry.getClass();
-
-            // --- KeyMapping (FIXED FIELD NAME) ---
-            Field mappingField = null;
-            try {
-                mappingField = clazz.getDeclaredField("key"); // 1.21.1
-            } catch (NoSuchFieldException ignored) {
-                // fall through
-            }
-            if (mappingField == null) {
-                try {
-                    mappingField = clazz.getDeclaredField("keyMapping"); // other versions
-                } catch (NoSuchFieldException ignored) {
-                    return; // not a key entry (probably category header)
-                }
-            }
-
-            mappingField.setAccessible(true);
-            Object rawMapping = mappingField.get(entry);
-            if (!(rawMapping instanceof KeyMapping mapping)) {
-                return;
-            }
-
+            KeyMapping mapping = mappingField(entry);
+            if (mapping == null) return;
             Button changeButton = buttonField(entry, "changeButton", "btnChangeKeyBinding");
-
-            // --- collision logic ---
             boolean collision = hasEffectiveConflict(mapping, states);
-
-            // --- hasCollision (optional field) ---
-            try {
-                Field hasCollisionField = clazz.getDeclaredField("hasCollision");
-                hasCollisionField.setAccessible(true);
-                hasCollisionField.setBoolean(entry, collision);
-            } catch (NoSuchFieldException ignored) {
-                // field removed/renamed in newer versions → ignore safely
+            if (entry instanceof KeyEntryAccessor access) {
+                access.viewboard$setCollision(collision);
+            } else {
+                try {
+                    Field collisionField = field(entry.getClass(), "hasCollision");
+                    collisionField.setAccessible(true);
+                    collisionField.setBoolean(entry, collision);
+                } catch (NoSuchFieldException ignored) {
+                    // Optional replacement rows can keep their own collision presentation.
+                }
             }
 
             applyButtonPresentation(screen, mapping, changeButton, collision, states);
@@ -166,7 +233,16 @@ public final class ControlsScreenBridge {
         return KeybindTooltips.forMapping(mapping, states).message();
     }
 
+    public static Component entryName(Object entry, KeyMapping mapping) throws ReflectiveOperationException {
+        if (entry instanceof KeyEntryAccessor access) return access.viewboard$name();
+        Field name = field(entry.getClass(), "name");
+        name.setAccessible(true);
+        Object value = name.get(entry);
+        return value instanceof Component component ? component : Component.translatable(mapping.getName());
+    }
+
     public static KeyMapping mappingField(Object entry) throws ReflectiveOperationException {
+        if (entry instanceof KeyEntryAccessor access) return access.viewboard$mapping();
         Field field = field(entry.getClass(), "key", "keyMapping");
         field.setAccessible(true);
         Object value = field.get(entry);
@@ -174,6 +250,12 @@ public final class ControlsScreenBridge {
     }
 
     public static Button buttonField(Object entry, String... names) throws ReflectiveOperationException {
+        if (entry instanceof KeyEntryAccessor access) {
+            for (String name : names) {
+                if (name.equals("changeButton") || name.equals("btnChangeKeyBinding")) return access.viewboard$changeButton();
+                if (name.equals("resetButton") || name.equals("btnResetKeyBinding")) return access.viewboard$resetButton();
+            }
+        }
         Field field = field(entry.getClass(), names);
         field.setAccessible(true);
         return (Button) field.get(entry);

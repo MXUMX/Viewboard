@@ -14,7 +14,7 @@ public abstract class PopupScrollMixin {
     private void viewboard$scrollPopup(long windowHandle, double horizontal, double vertical, CallbackInfo ci) {
         var minecraft = Minecraft.getInstance();
         var window = minecraft.getWindow();
-        if (minecraft.screen == null || windowHandle != window.getWindow()) return;
+        if (minecraft.screen == null || windowHandle != window.handle()) return;
         double x = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
         double y = minecraft.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
         if (ViewBoardPopup.scroll(minecraft.screen, x, y, vertical)) ci.cancel();
