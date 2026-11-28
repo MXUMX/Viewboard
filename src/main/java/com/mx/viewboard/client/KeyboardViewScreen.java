@@ -9,6 +9,9 @@ import com.mx.viewboard.client.layout.KeyboardViewModel;
 import com.mx.viewboard.client.layout.VisualKey;
 import com.mx.viewboard.client.layout.VisualSection;
 import java.util.List;
+import java.util.ArrayList;
+import com.mx.viewboard.client.layout.KeyboardToolbarLayout;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,6 +35,9 @@ public final class KeyboardViewScreen extends Screen {
     private KeyboardViewModel viewModel;
     private KeyBounds hoveredKey;
     private Button layoutButton;
+    private final List<Button> toolbarButtons = new ArrayList<>();
+    private List<FormattedCharSequence> subtitleLines = List.of();
+    private int panelTop, legendTop, keyboardTop, keyboardBottom, keyboardScroll, keyboardMaxScroll;
 
     public KeyboardViewScreen(Screen parent) {
         super(Component.translatable("viewboard.screen.title"));
@@ -44,29 +50,32 @@ public final class KeyboardViewScreen extends Screen {
         this.rules.syncRuntimeState();
         this.rebuildViewModel();
 
-        int topButtonY = 36;
-        this.layoutButton = this.addRenderableWidget(Button.builder(Component.empty(), button -> {
+        this.toolbarButtons.clear();
+        this.keyboardScroll = 0;
+        this.subtitleLines = this.height < 260 ? List.of() : this.font.split(
+            Component.translatable("viewboard.screen.subtitle"), Math.max(1, this.width - 32));
+        this.layoutButton = this.addToolbarButton(Button.builder(Component.empty(), button -> {
             this.rules.cycleLayout();
             this.rebuildViewModel();
             this.refreshButtons();
-        }).bounds(18, topButtonY, 120, 20).build());
+        }).bounds(0, 0, 120, 20).build());
 
         if (this.rules.config().rulesEnabled()) {
-            this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.manage"), button ->
-                    Minecraft.getInstance().setScreen(new KeybindRulesScreen(this)))
-                .bounds(this.width / 2 - 126, topButtonY, 120, 20)
+            this.addToolbarButton(Button.builder(Component.translatable("viewboard.screen.manage"), button ->
+                    Minecraft.getInstance().gui.setScreen(new KeybindRulesScreen(this)))
+                .bounds(0, 0, 120, 20)
                 .build());
         }
 
         if (this.rules.config().groupsEnabled()) {
-            this.addRenderableWidget(Button.builder(Component.translatable("viewboard.screen.groups"), button ->
-                    Minecraft.getInstance().setScreen(new GroupEditorScreen(this)))
-                .bounds(this.width / 2 + 6, topButtonY, 120, 20)
+            this.addToolbarButton(Button.builder(Component.translatable("viewboard.screen.groups"), button ->
+                    Minecraft.getInstance().gui.setScreen(new GroupEditorScreen(this)))
+                .bounds(0, 0, 120, 20)
                 .build());
         }
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
-            .bounds(this.width - 138, topButtonY, 120, 20)
+        this.addToolbarButton(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
+            .bounds(0, 0, 120, 20)
             .build());
 
         this.refreshButtons();
@@ -74,7 +83,7 @@ public final class KeyboardViewScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(this.parent);
+        Minecraft.getInstance().gui.setScreen(this.parent);
     }
 
     @Override
@@ -84,9 +93,18 @@ public final class KeyboardViewScreen extends Screen {
         this.renderPanel(guiGraphics);
 
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 8, COLOR_TEXT_LIGHT);
-        guiGraphics.centeredText(this.font, Component.translatable("viewboard.screen.subtitle"), this.width / 2, 18, COLOR_TEXT_SUBTLE);
-        int legendBottom = this.renderLegend(guiGraphics, 64);
-        this.renderKeyboard(guiGraphics, mouseX, mouseY, legendBottom + 12, this.height - 46);
+        int subtitleY = 18;
+        for (var line : this.subtitleLines) {
+            guiGraphics.centeredText(this.font, line, this.width / 2, subtitleY, COLOR_TEXT_SUBTLE);
+            subtitleY += this.font.lineHeight + 1;
+        }
+        int legendBottom = this.renderLegend(guiGraphics, this.legendTop);
+        int contentTop = legendBottom + 8;
+        boolean scrollable = KeyboardGeometry.fitScrollable(this.viewModel.bounds(), this.width,
+            contentTop, this.height - 20, this.keyboardScroll).maxScroll() > 0;
+        this.renderKeyboard(guiGraphics, mouseX, mouseY, contentTop, this.height - (scrollable ? 36 : 20));
+        if (scrollable) guiGraphics.centeredText(this.font, Component.translatable("viewboard.keyboard.scroll"),
+            this.width / 2, this.height - 26, COLOR_TEXT_SUBTLE);
 
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
 
@@ -94,7 +112,8 @@ public final class KeyboardViewScreen extends Screen {
             var hovered = this.hoveredKey;
             com.mx.viewboard.client.tooltip.ViewBoardPopup.offer(this, hovered.key().id(),
                 KeybindTooltips.forKey(hovered.key().key(), this.rules.collectBindingStates()),
-                new com.mx.viewboard.client.tooltip.PopupViewport.Rect(hovered.x(), hovered.y(), hovered.width(), hovered.height()));
+                new com.mx.viewboard.client.tooltip.PopupViewport.Rect(hovered.x(), Math.max(hovered.y(), this.keyboardTop),
+                    hovered.width(), Math.min(hovered.y() + hovered.height(), this.keyboardBottom) - Math.max(hovered.y(), this.keyboardTop)));
         }
     }
 
@@ -102,17 +121,46 @@ public final class KeyboardViewScreen extends Screen {
         KeyboardViewModel baseModel = KeyboardLayout.build(this.rules.selectedLayout(), List.of());
         List<SerializedKey> customKeys = this.rules.customKeysForLayout(baseModel.representedKeys());
         this.viewModel = KeyboardLayout.build(this.rules.selectedLayout(), customKeys);
+        this.keyboardScroll = 0;
+    }
+
+    private Button addToolbarButton(Button button) {
+        this.toolbarButtons.add(this.addRenderableWidget(button));
+        return button;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
+        if (this.keyboardMaxScroll > 0 && mouseX >= 18 && mouseX < this.width - 18
+            && mouseY >= this.keyboardTop && mouseY < this.keyboardBottom && delta != 0) {
+            this.keyboardScroll = Math.max(0, Math.min(this.keyboardMaxScroll,
+                this.keyboardScroll - (int) Math.round(delta * 24)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontal, delta);
     }
 
     private void refreshButtons() {
         this.layoutButton.setMessage(Component.translatable("viewboard.screen.layout", Component.literal(this.rules.selectedLayout().displayName())));
+        int top = this.subtitleLines.isEmpty() ? 30 : 26 + this.subtitleLines.size() * (this.font.lineHeight + 1);
+        int preferred = Math.max(120, this.toolbarButtons.stream().mapToInt(button -> this.font.width(button.getMessage()) + 16).max().orElse(120));
+        var boxes = KeyboardToolbarLayout.fit(this.width, top, preferred, this.toolbarButtons.size());
+        for (int i = 0; i < boxes.size(); i++) {
+            var box = boxes.get(i);
+            var button = this.toolbarButtons.get(i);
+            button.setX(box.x());
+            button.setY(box.y());
+            button.setWidth(box.width());
+        }
+        this.panelTop = top - 6;
+        this.legendTop = boxes.stream().mapToInt(box -> box.y() + box.height()).max().orElse(top) + 8;
     }
 
     private void renderPanel(GuiGraphicsExtractor guiGraphics) {
         int left = 12;
-        int top = 30;
+        int top = this.panelTop;
         int right = this.width - 12;
-        int bottom = this.height - 34;
+        int bottom = this.height - 12;
         guiGraphics.fill(left, top, right, bottom, COLOR_PANEL);
         guiGraphics.fill(left, top, right, top + 1, COLOR_BORDER);
         guiGraphics.fill(left, bottom - 1, right, bottom, COLOR_BORDER);
@@ -122,9 +170,9 @@ public final class KeyboardViewScreen extends Screen {
 
     private int renderLegend(GuiGraphicsExtractor guiGraphics, int startY) {
         LegendItem[] items = new LegendItem[] {
-            new LegendItem(COLOR_SINGLE, Component.translatable("viewboard.legend.single")),
-            new LegendItem(COLOR_CONFLICT, Component.translatable("viewboard.legend.conflict")),
-            new LegendItem(COLOR_UNUSED, Component.translatable("viewboard.legend.unused"))
+            new LegendItem(COLOR_SINGLE, Component.translatable(this.height < 260 ? "viewboard.legend.single_short" : "viewboard.legend.single")),
+            new LegendItem(COLOR_CONFLICT, Component.translatable(this.height < 260 ? "viewboard.legend.conflict_short" : "viewboard.legend.conflict")),
+            new LegendItem(COLOR_UNUSED, Component.translatable(this.height < 260 ? "viewboard.legend.unused_short" : "viewboard.legend.unused"))
         };
 
         int x = 24;
@@ -132,7 +180,7 @@ public final class KeyboardViewScreen extends Screen {
         int maxX = this.width - 24;
         for (LegendItem item : items) {
             int itemWidth = 20 + this.font.width(item.text()) + 12;
-            if (x + itemWidth > maxX) {
+            if (x > 24 && x + itemWidth > maxX) {
                 x = 24;
                 y += 16;
             }
@@ -154,45 +202,62 @@ public final class KeyboardViewScreen extends Screen {
     }
 
     private void renderKeyboard(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int contentTop, int contentBottom) {
-        var placement = KeyboardGeometry.fit(this.viewModel.bounds(), this.width, contentTop, contentBottom);
+        this.keyboardTop = contentTop;
+        this.keyboardBottom = contentBottom;
+        var placement = KeyboardGeometry.fitScrollable(this.viewModel.bounds(), this.width, contentTop, contentBottom, this.keyboardScroll);
+        this.keyboardScroll = placement.offset();
+        this.keyboardMaxScroll = placement.maxScroll();
         int unitSize = placement.unitSize();
-        if (unitSize == 0) return;
+        if (unitSize == 0 || contentBottom <= contentTop) return;
         int startX = placement.originX();
         int startY = placement.originY();
 
-        for (VisualSection section : this.viewModel.sections()) {
-            int x = startX + Math.round(section.xUnits() * unitSize);
-            int y = startY + Math.round(section.yUnits() * unitSize);
-            int width = Math.round(section.widthUnits() * unitSize);
-            int height = Math.round(section.heightUnits() * unitSize);
+        guiGraphics.enableScissor(18, contentTop, this.width - 18, contentBottom);
+        try {
+            for (VisualSection section : this.viewModel.sections()) {
+                int x = startX + Math.round(section.xUnits() * unitSize);
+                int y = startY + Math.round(section.yUnits() * unitSize);
+                int width = Math.round(section.widthUnits() * unitSize);
+                int height = Math.round(section.heightUnits() * unitSize);
 
-            guiGraphics.fill(x, y, x + width, y + height, COLOR_SECTION);
-            guiGraphics.fill(x, y, x + width, y + 1, COLOR_BORDER);
-            guiGraphics.fill(x, y + height - 1, x + width, y + height, COLOR_BORDER);
-            guiGraphics.fill(x, y, x + 1, y + height, COLOR_BORDER);
-            guiGraphics.fill(x + width - 1, y, x + width, y + height, COLOR_BORDER);
-        }
-
-        for (VisualKey key : this.viewModel.keys()) {
-            int x = startX + Math.round(key.xUnits() * unitSize);
-            int y = startY + Math.round(key.yUnits() * unitSize);
-            int keyWidth = Math.max(1, Math.round(key.widthUnits() * unitSize));
-            int keyHeight = Math.max(1, Math.round(key.heightUnits() * unitSize));
-            int color = this.getKeyColor(key.key().toInputKey());
-            int textColor = color == COLOR_UNUSED ? COLOR_TEXT_DARK : COLOR_TEXT_LIGHT;
-
-            guiGraphics.fill(x, y, x + keyWidth, y + keyHeight, color);
-            guiGraphics.fill(x, y, x + keyWidth, y + 1, COLOR_BORDER);
-            guiGraphics.fill(x, y + keyHeight - 1, x + keyWidth, y + keyHeight, COLOR_BORDER);
-            guiGraphics.fill(x, y, x + 1, y + keyHeight, COLOR_BORDER);
-            guiGraphics.fill(x + keyWidth - 1, y, x + keyWidth, y + keyHeight, COLOR_BORDER);
-
-            this.drawFittedLabel(guiGraphics, this.font, keyLabel(key).getString(), x, y, keyWidth, keyHeight, textColor);
-
-            if (mouseX >= x && mouseX < x + keyWidth && mouseY >= y && mouseY < y + keyHeight) {
-                this.hoveredKey = new KeyBounds(key, x, y, keyWidth, keyHeight);
+                guiGraphics.fill(x, y, x + width, y + height, COLOR_SECTION);
+                guiGraphics.fill(x, y, x + width, y + 1, COLOR_BORDER);
+                guiGraphics.fill(x, y + height - 1, x + width, y + height, COLOR_BORDER);
+                guiGraphics.fill(x, y, x + 1, y + height, COLOR_BORDER);
+                guiGraphics.fill(x + width - 1, y, x + width, y + height, COLOR_BORDER);
             }
+
+            for (VisualKey key : this.viewModel.keys()) {
+                int x = startX + Math.round(key.xUnits() * unitSize);
+                int y = startY + Math.round(key.yUnits() * unitSize);
+                int keyWidth = Math.max(1, Math.round(key.widthUnits() * unitSize));
+                int keyHeight = Math.max(1, Math.round(key.heightUnits() * unitSize));
+                int color = this.getKeyColor(key.key().toInputKey());
+                int textColor = color == COLOR_UNUSED ? COLOR_TEXT_DARK : COLOR_TEXT_LIGHT;
+
+                guiGraphics.fill(x, y, x + keyWidth, y + keyHeight, color);
+                guiGraphics.fill(x, y, x + keyWidth, y + 1, COLOR_BORDER);
+                guiGraphics.fill(x, y + keyHeight - 1, x + keyWidth, y + keyHeight, COLOR_BORDER);
+                guiGraphics.fill(x, y, x + 1, y + keyHeight, COLOR_BORDER);
+                guiGraphics.fill(x + keyWidth - 1, y, x + keyWidth, y + keyHeight, COLOR_BORDER);
+
+                this.drawFittedLabel(guiGraphics, this.font, keyLabel(key).getString(), x, y, keyWidth, keyHeight, textColor);
+
+                if (mouseY >= contentTop && mouseY < contentBottom && mouseX >= x && mouseX < x + keyWidth && mouseY >= y && mouseY < y + keyHeight) {
+                    this.hoveredKey = new KeyBounds(key, x, y, keyWidth, keyHeight);
+                }
+            }
+        } finally {
+            guiGraphics.disableScissor();
         }
+        if (placement.maxScroll() > 0) {
+            int track = contentBottom - contentTop;
+            int thumb = Math.min(track, Math.max(8, track * track / (track + placement.maxScroll())));
+            int y = contentTop + (track - thumb) * placement.offset() / placement.maxScroll();
+            guiGraphics.fill(this.width - 21, contentTop, this.width - 19, contentBottom, COLOR_BORDER);
+            guiGraphics.fill(this.width - 21, y, this.width - 19, y + thumb, COLOR_TEXT_SUBTLE);
+        }
+
     }
 
     private void drawFittedLabel(GuiGraphicsExtractor guiGraphics, Font font, String label, int x, int y, int width, int height, int color) {
@@ -200,27 +265,8 @@ public final class KeyboardViewScreen extends Screen {
             return;
         }
         String renderLabel = label;
-        float scale = 1.0F;
-        for (int attempt = 0; attempt < 2; attempt++) {
-            int textWidth = font.width(renderLabel);
-            float widthScale = (width - 4.0F) / Math.max(1.0F, (float) textWidth);
-            float heightScale = (height - 4.0F) / Math.max(1.0F, (float) font.lineHeight);
-            scale = Math.min(1.0F, Math.min(widthScale, heightScale));
-
-            // If the label is extremely small, prefer a short fallback in the cell.
-            if (attempt == 0 && scale < 0.35F && renderLabel.length() > 4) {
-                renderLabel = renderLabel.substring(0, Math.min(3, renderLabel.length()));
-                continue;
-            }
-            if (scale < 0.25F) {
-                renderLabel = "…";
-                textWidth = font.width(renderLabel);
-                widthScale = (width - 4.0F) / Math.max(1.0F, (float) textWidth);
-                heightScale = (height - 4.0F) / Math.max(1.0F, (float) font.lineHeight);
-                scale = Math.min(1.0F, Math.min(widthScale, heightScale));
-            }
-            break;
-        }
+        float scale = Math.min(1.0F, Math.min((width - 4.0F) / Math.max(1, font.width(label)),
+            (height - 4.0F) / Math.max(1, font.lineHeight)));
 
         int finalWidth = font.width(renderLabel);
         float drawX = x + (width - finalWidth * scale) / 2.0F;
