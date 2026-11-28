@@ -5,8 +5,8 @@ import java.util.Optional;
 /** All dimensions are logical GUI pixels, after Minecraft applies its GUI scale. */
 public final class PopupViewport {
     public static final int MARGIN = 8;
-    // Native tooltips use 3px padding with a 1px outer frame.
-    public static final int PADDING = 4;
+    // Reserve the native sprite's 3px padding plus its 9px shadow margin.
+    public static final int PADDING = 12;
     public static final int GAP = 2;
     private PopupViewport() {}
 
