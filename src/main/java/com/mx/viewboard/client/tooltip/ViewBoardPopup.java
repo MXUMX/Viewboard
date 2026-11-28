@@ -116,21 +116,23 @@ public final class ViewBoardPopup {
         Font font = Minecraft.getInstance().font;
         int wrapWidth = PopupViewport.wrapWidth(screen.width);
         if (wrapWidth < 96) { state.plan = null; return; }
-        List<FormattedCharSequence> title = font.split(state.active.content().title(), wrapWidth);
+        List<FormattedCharSequence> title = java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(state.active.content().title()), state.active.content().headerDetails().stream())
+            .flatMap(line -> font.split(line, wrapWidth).stream()).toList();
         List<FormattedCharSequence> body = state.active.content().body().stream()
             .flatMap(line -> font.split(line, wrapWidth).stream()).toList();
         int naturalWidth = Math.max(1, Math.max(title.stream().mapToInt(font::width).max().orElse(0),
             body.stream().mapToInt(font::width).max().orElse(0)));
         state.plan = PopupViewport.fit(screen.width, screen.height, mouseX, mouseY,
             naturalWidth, title.size(), body.size(), font.lineHeight + 1,
-            state.active.content().body().size() > 1).orElse(null);
+            true).orElse(null);
         if (state.plan == null) return;
         if (state.plan.maxScroll() > 0) {
             int footerWidth = font.width(Component.translatable("viewboard.tooltip.scroll", body.size(), body.size(), body.size()));
             int width = Math.max(naturalWidth, Math.min(wrapWidth, footerWidth));
             state.plan = PopupViewport.fit(screen.width, screen.height, mouseX, mouseY,
                 width, title.size(), body.size(), font.lineHeight + 1,
-                state.active.content().body().size() > 1).orElseThrow();
+                true).orElseThrow();
         }
         state.offset = state.plan.clampScroll(state.offset);
         draw(graphics, font, title, body, state);
