@@ -261,7 +261,7 @@ public final class ViewBoardClientEvents {
 
                 boolean ignored = RULES.isIgnored(mapping);
                 if (RULES.config().groupsEnabled()) {
-                    actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), Component.translatable("viewboard.controls.button.group")));
+                    actions.add(new RowAction(mapping, RowActionType.GROUP, groupX, y, iconW, iconW, Component.literal("G"), KeybindTooltips.groupButtonTooltip(mapping)));
                 }
                 if (RULES.config().ignoreEnabled()) {
                     actions.add(new RowAction(
