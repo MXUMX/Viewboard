@@ -143,11 +143,8 @@ public final class GroupEditorScreen extends Screen {
         this.groupsList = this.addRenderableWidget(new GroupsList(Minecraft.getInstance(), this.width, this.height, this.listTop, ROW_HEIGHT));
         this.membersList = this.addRenderableWidget(new MembersList(Minecraft.getInstance(), this.width, this.height, this.listTop, MEMBER_ROW_HEIGHT));
 
-        this.panelCloseButton = this.addRenderableWidget(Button.builder(Component.literal("X"), button -> {
-            this.selectedGroupId = null;
-            this.selectedMemberKeybindId = null;
-            this.refreshAll();
-        }).bounds(0, 0, 20, 20).build());
+        this.panelCloseButton = this.addRenderableWidget(Button.builder(Component.literal("X"), button -> this.closePanel())
+            .bounds(0, 0, 20, 20).build());
 
         this.renameButton = this.addRenderableWidget(Button.builder(Component.translatable("viewboard.groups.rename"), button -> {
             KeybindGroupConfig group = this.selectedGroup();
@@ -200,6 +197,20 @@ public final class GroupEditorScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (this.popupMode != PopupMode.NONE) {
+            this.closePopup();
+            return;
+        }
+        if (this.captureMode != CaptureMode.NONE) {
+            this.captureMode = CaptureMode.NONE;
+            this.pendingModifierKey = null;
+            this.refreshButtons();
+            return;
+        }
+        if (this.selectedGroup() != null) {
+            this.closePanel();
+            return;
+        }
         Minecraft.getInstance().gui.setScreen(this.parent);
     }
 
@@ -225,11 +236,12 @@ public final class GroupEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.getKey("key.keyboard.escape").getValue()) {
+            this.onClose();
+            return true;
+        }
+
         if (this.popupMode != PopupMode.NONE) {
-            if (event.key() == 256) {
-                this.closePopup();
-                return true;
-            }
             if (this.popupMode != PopupMode.DELETE && event.key() == 257) {
                 this.confirmPopup();
                 return true;
@@ -238,13 +250,6 @@ public final class GroupEditorScreen extends Screen {
         }
 
         if (this.captureMode != CaptureMode.NONE) {
-            if (event.key() == 256) {
-                this.captureMode = CaptureMode.NONE;
-                this.pendingModifierKey = null;
-                this.refreshButtons();
-                return true;
-            }
-
             InputConstants.Key inputKey = InputConstants.Type.KEYSYM.getOrCreate(event.key());
             KeyModifier modifier = activeModifierForTrigger(inputKey);
             if (KeyModifier.isKeyCodeModifier(inputKey) && modifier == KeyModifier.NONE) {
@@ -582,7 +587,18 @@ public final class GroupEditorScreen extends Screen {
 
     private void closePopup() {
         this.popupMode = PopupMode.NONE;
+        this.setFocused(this.selectedGroup() == null ? this.groupsList : this.renameButton);
         this.refreshButtons();
+    }
+
+    private void closePanel() {
+        this.selectedGroupId = null;
+        this.selectedMemberKeybindId = null;
+        this.captureMode = CaptureMode.NONE;
+        this.pendingModifierKey = null;
+        this.setDragging(false);
+        this.setFocused(this.groupsList);
+        this.refreshAll();
     }
 
     private void confirmPopup() {
