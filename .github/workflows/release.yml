@@ -20,15 +20,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      source_sha: ${{ steps.plan.outputs.source_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - name: Validate all targets and pin their commits
         id: plan
         env:
           MOD_VERSION: ${{ inputs.version }}
-        run: python3 .github/scripts/release.py prepare --version "$MOD_VERSION"
+        run: |
+          python3 .github/scripts/release.py prepare --version "$MOD_VERSION"
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: release-plan
@@ -66,6 +70,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
       - uses: actions/download-artifact@v4
         with:
           name: release-plan
@@ -79,12 +85,13 @@ jobs:
       - name: Create one complete release for the mod version
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
           MOD_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           tag="v${MOD_VERSION}"
           # Never overwrite an existing version. Failed uploads remain a draft.
-          gh release create "$tag" artifacts/*.jar --draft --target "$GITHUB_SHA" --title "ViewBoard $MOD_VERSION" --notes-file release-notes.md
+          gh release create "$tag" artifacts/*.jar --draft --target "$SOURCE_SHA" --title "ViewBoard $MOD_VERSION" --notes-file release-notes.md
           gh release edit "$tag" --draft=false --latest
 
   platforms:
