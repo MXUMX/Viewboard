@@ -117,23 +117,24 @@ public abstract class KeyEntryPresentationMixin {
                 if (Minecraft.getInstance().screen instanceof KeyBindsScreen screen) {
                     Minecraft.getInstance().setScreen(new GroupEditorScreen(screen, this.key));
                 }
-            }).bounds(0, 0, 20, 20).tooltip(Tooltip.create(Component.translatable("viewboard.controls.button.group"))).build();
+            }).bounds(0, 0, 16, 16).tooltip(Tooltip.create(Component.translatable("viewboard.controls.button.group"))).build();
         }
         if (this.viewboard$ignoreButton == null) {
             this.viewboard$ignoreButton = Button.builder(Component.literal("I"), button -> {
                 ViewBoardKeybindRules rules = ViewBoardKeybindRules.getInstance();
                 rules.setIgnored(this.key, !rules.isIgnored(this.key));
                 this.viewboard$applyPresentation();
-            }).bounds(0, 0, 20, 20).build();
+            }).bounds(0, 0, 16, 16).build();
         }
-        this.viewboard$groupButton.visible = ViewBoardKeybindRules.getInstance().config().groupsEnabled();
+        this.viewboard$groupButton.visible = ViewBoardKeybindRules.getInstance().config().controlsRowButtonsVisible() && ViewBoardKeybindRules.getInstance().config().groupsEnabled();
         this.viewboard$groupButton.active = this.viewboard$groupButton.visible;
-        this.viewboard$ignoreButton.visible = ViewBoardKeybindRules.getInstance().config().ignoreEnabled();
+        this.viewboard$ignoreButton.visible = ViewBoardKeybindRules.getInstance().config().controlsRowButtonsVisible() && ViewBoardKeybindRules.getInstance().config().ignoreEnabled();
         this.viewboard$ignoreButton.active = this.viewboard$ignoreButton.visible;
     }
 
     @Unique
     private void viewboard$positionButtons(int top) {
+        top = this.changeButton.getY() + Math.max(0, (this.changeButton.getHeight() - 16) / 2);
         int gap = 2;
         int ignoreX = this.changeButton.getX() - gap - this.viewboard$ignoreButton.getWidth();
         int groupX = this.viewboard$ignoreButton.visible ? ignoreX - gap - this.viewboard$groupButton.getWidth() : ignoreX;

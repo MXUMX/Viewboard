@@ -99,6 +99,7 @@ public final class ViewBoardClientEvents {
     public static void afterControlsRender(KeyBindsScreen keyBindsScreen, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         renderControlsButtons(keyBindsScreen, guiGraphics, mouseX, mouseY, partialTick);
         ControlsScreenBridge.decorate(keyBindsScreen);
+        renderCategoryActions(keyBindsScreen, guiGraphics, mouseX, mouseY);
     }
 
     @SubscribeEvent
@@ -128,6 +129,16 @@ public final class ViewBoardClientEvents {
             return true;
         }
 
+        ClipBounds clip = controlsListClipBounds(screen);
+        if (clip != null && clip.contains(mouseX, mouseY)) {
+            for (RowAction action : positionControlsRowActions(screen)) {
+                if (action.categoryId() != null && action.contains(mouseX, mouseY)) {
+                    performRowAction(screen, action);
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
@@ -153,15 +164,68 @@ public final class ViewBoardClientEvents {
         }
     }
 
+    private static void renderCategoryActions(KeyBindsScreen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        ClipBounds clip = controlsListClipBounds(screen);
+        if (clip == null) return;
+        Component tooltip = null;
+        graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+        for (RowAction action : positionControlsRowActions(screen)) {
+            if (action.categoryId() == null) continue;
+            renderRowAction(graphics, action, mouseX, mouseY);
+            if (clip.contains(mouseX, mouseY) && action.contains(mouseX, mouseY)) tooltip = action.tooltip();
+        }
+        graphics.disableScissor();
+        if (tooltip != null) graphics.renderComponentTooltip(Minecraft.getInstance().font, java.util.List.of(tooltip), mouseX, mouseY);
+    }
+
+    private static int listField(Object list, String name, int fallback) {
+        try {
+            Field field = ControlsScreenBridge.field(list.getClass(), name);
+            field.setAccessible(true);
+            return ((Number) field.get(list)).intValue();
+        } catch (ReflectiveOperationException ignored) {
+            return fallback;
+        }
+    }
+
+    private static void addCategoryActions(KeyBindsScreen screen, Object list, List<?> entries, int index, List<RowAction> actions) {
+        if (index + 1 >= entries.size()) return;
+        try {
+            // A category header precedes its first key row; identify it by that row's real category.
+            var first = entries.get(index + 1);
+            var mapping = ControlsScreenBridge.mappingField(first);
+            if (mapping == null) return;
+            String category = ViewBoardKeybindRules.categoryString(mapping);
+            int top = intMethod(list, "getRowTop", index, Integer.MIN_VALUE);
+            int bottom = intMethod(list, "getRowBottom", index, Integer.MIN_VALUE);
+            int listTop = intMethod(list, "getY", listField(list, "y0", 0));
+            int listBottom = intMethod(list, "getBottom", listField(list, "y1", Integer.MAX_VALUE));
+            if (top == Integer.MIN_VALUE || bottom == Integer.MIN_VALUE || bottom <= listTop || top >= listBottom) return;
+            Component label = ViewBoardKeybindRules.categoryLabel(category);
+            var title = ControlsScreenBridge.categoryTitleBounds(entries.get(index), label, screen.width / 2, bottom);
+            int y = Math.max(top, Math.min(bottom - 16, title.y() + (title.height() - 16) / 2));
+            int groupX = title.x() + title.width() + 6;
+            int ignoreX = groupX + (RULES.config().groupsEnabled() ? 18 : 0);
+            if (RULES.config().groupsEnabled()) actions.add(new RowAction(null, RowActionType.GROUP,
+                groupX, y, 16, 16, Component.literal("G"), Component.translatable("viewboard.category.group", label), category));
+            if (RULES.config().ignoreEnabled()) {
+                boolean ignored = RULES.categoryIgnored(category);
+                actions.add(new RowAction(null, RowActionType.IGNORE, ignoreX, y, 16, 16,
+                    Component.literal(ignored ? "!" : "I"), Component.translatable(ignored
+                        ? "viewboard.category.unignore" : "viewboard.category.ignore", label), category));
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Empty headers and non-key list entries have no bulk actions.
+        }
+    }
+
     private static List<RowAction> positionControlsRowActions(KeyBindsScreen screen) {
-        if (!RULES.config().rulesEnabled()) {
+        if (!RULES.config().controlsRowButtonsVisible()) {
             return List.of();
         }
         Object list;
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object rawList = listField.get(screen);
+            Object rawList = ControlsScreenBridge.keyBindsList(screen);
             if (rawList == null) {
                 return List.of();
             }
@@ -174,15 +238,21 @@ public final class ViewBoardClientEvents {
         List<RowAction> actions = CONTROLS_ROW_ACTIONS.computeIfAbsent(screen, unused -> new ArrayList<>());
         actions.clear();
 
-        int listY = intMethod(list, "getY", 0);
-        int listBottom = intMethod(list, "getBottom", screen.height);
+        int listY = intMethod(list, "getY", listField(list, "y0", 0));
+        int listBottom = intMethod(list, "getBottom", listField(list, "y1", screen.height));
         int listLeft = intMethod(list, "getRowLeft", 0);
-        int index = 0;
-        for (Object entry : listChildren(list)) {
+        List<?> entries = listChildren(list);
+        for (int index = 0; index < entries.size(); index++) {
+            Object entry = entries.get(index);
             try {
-                net.minecraft.client.KeyMapping mapping = ControlsScreenBridge.mappingField(entry);
+                net.minecraft.client.KeyMapping mapping;
+                try {
+                    mapping = ControlsScreenBridge.mappingField(entry);
+                } catch (NoSuchFieldException categoryRow) {
+                    addCategoryActions(screen, list, entries, index, actions);
+                    continue;
+                }
                 if (mapping == null) {
-                    index++;
                     continue;
                 }
 
@@ -202,11 +272,10 @@ public final class ViewBoardClientEvents {
                     rowBottom = rowTop + rowHeight;
                 }
                 if (rowTop <= 0 || rowBottom < listY || rowTop > listBottom) {
-                    index++;
                     continue;
                 }
 
-                int iconW = 20;
+                int iconW = 16;
                 int gap = 2;
 
                 // Prefer vanilla's own button Y for perfect alignment (it is set during KeyEntry.renderContent()).
@@ -214,6 +283,7 @@ public final class ViewBoardClientEvents {
                 if (y <= 0) {
                     y = rowTop;
                 }
+                y += Math.max(0, (changeButton.getHeight() - iconW) / 2);
                 int changeX = changeButton.getX();
 
                 int ignoreX = changeX - gap - iconW;
@@ -244,8 +314,6 @@ public final class ViewBoardClientEvents {
             } catch (Exception ignored) {
                 // Keep rendering even if one entry changed shape.
             }
-
-            index++;
         }
         return actions;
     }
@@ -257,11 +325,9 @@ public final class ViewBoardClientEvents {
 
     private static void refreshControlsListLayout(KeyBindsScreen screen) {
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object rawList = listField.get(screen);
+            Object rawList = ControlsScreenBridge.keyBindsList(screen);
             if (rawList instanceof KeyBindsList list) {
-                list.updateSize(list.getWidth(), list.getHeight(), intMethod(list, "getY", 0), intMethod(list, "getBottom", screen.height));
+                list.updateSize(list.getWidth(), list.getHeight(), intMethod(list, "getY", listField(list, "y0", 0)), intMethod(list, "getBottom", listField(list, "y1", screen.height)));
                 list.resetMappingAndUpdateButtons();
             }
         } catch (Exception ignored) {
@@ -271,17 +337,15 @@ public final class ViewBoardClientEvents {
 
     private static ClipBounds controlsListClipBounds(KeyBindsScreen screen) {
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object list = listField.get(screen);
+            Object list = ControlsScreenBridge.keyBindsList(screen);
             if (list == null) {
                 return null;
             }
 
-            int left = intMethod(list, "getX", 0);
-            int top = intMethod(list, "getY", 0);
-            int right = intMethod(list, "getRight", screen.width);
-            int bottom = intMethod(list, "getBottom", screen.height);
+            int left = intMethod(list, "getX", listField(list, "x0", 0));
+            int top = intMethod(list, "getY", listField(list, "y0", 0));
+            int right = intMethod(list, "getRight", listField(list, "x1", screen.width));
+            int bottom = intMethod(list, "getBottom", listField(list, "y1", screen.height));
             if (right <= left || bottom <= top) {
                 return null;
             }
@@ -300,9 +364,7 @@ public final class ViewBoardClientEvents {
         }
 
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object rawList = listField.get(screen);
+            Object rawList = ControlsScreenBridge.keyBindsList(screen);
             if (rawList == null) {
                 return null;
             }
@@ -329,9 +391,7 @@ public final class ViewBoardClientEvents {
 
     private static void renderVisibleChangeButtons(KeyBindsScreen screen, GuiGraphics graphics, ClipBounds clipBounds, int mouseX, int mouseY, float partialTick) {
         try {
-            Field listField = KeyBindsScreen.class.getDeclaredField("keyBindsList");
-            listField.setAccessible(true);
-            Object rawList = listField.get(screen);
+            Object rawList = ControlsScreenBridge.keyBindsList(screen);
             if (rawList == null) {
                 return;
             }
@@ -360,12 +420,22 @@ public final class ViewBoardClientEvents {
         graphics.fill(action.x(), action.y(), action.x() + 1, action.y() + action.height(), border);
         graphics.fill(action.x() + action.width() - 1, action.y(), action.x() + action.width(), action.y() + action.height(), border);
 
-        int textX = action.x() + (action.width() - Minecraft.getInstance().font.width(action.label())) / 2;
-        int textY = action.y() + 6;
+        // Account for the font's trailing spacing so the visible letter is centered.
+        int textX = action.x() + (action.width() - Minecraft.getInstance().font.width(action.label())) / 2 + 1;
+        int textY = action.y() + (action.height() - Minecraft.getInstance().font.lineHeight) / 2 + 1;
         graphics.drawString(Minecraft.getInstance().font, action.label(), textX, textY, 0xFFFFFFFF, false);
     }
 
     private static void performRowAction(KeyBindsScreen screen, RowAction action) {
+        if (action.categoryId() != null) {
+            if (action.type() == RowActionType.GROUP) {
+                Minecraft.getInstance().setScreen(GroupEditorScreen.forCategory(screen, action.categoryId()));
+            } else {
+                RULES.setCategoryIgnored(action.categoryId(), !RULES.categoryIgnored(action.categoryId()));
+                refreshControlsListLayout(screen);
+            }
+            return;
+        }
         switch (action.type()) {
             case GROUP -> Minecraft.getInstance().setScreen(new GroupEditorScreen(screen, action.mapping()));
             case IGNORE -> {
@@ -376,6 +446,7 @@ public final class ViewBoardClientEvents {
     }
 
     private static java.util.List<?> listChildren(Object list) {
+        if (list instanceof KeyBindsList nativeList) return nativeList.children();
         try {
             Object value = list.getClass().getMethod("children").invoke(list);
             return value instanceof java.util.List<?> children ? children : java.util.List.of();
@@ -385,6 +456,8 @@ public final class ViewBoardClientEvents {
     }
 
     private static int intMethod(Object target, String name, int fallback) {
+        Integer mapped = ControlsScreenBridge.listMetric(target, name);
+        if (mapped != null) return mapped;
         try {
             Object value = target.getClass().getMethod(name).invoke(target);
             return value instanceof Number number ? number.intValue() : fallback;
@@ -394,6 +467,10 @@ public final class ViewBoardClientEvents {
     }
 
     private static int intMethod(Object target, String name, int argument, int fallback) {
+        if (target instanceof com.mx.viewboard.client.mixin.SelectionListAccessor access) {
+            if (name.equals("getRowTop")) return access.viewboard$rowTop(argument);
+            if (name.equals("getRowBottom")) return access.viewboard$rowBottom(argument);
+        }
         Class<?> current = target.getClass();
         while (current != null) {
             try {
@@ -413,7 +490,10 @@ public final class ViewBoardClientEvents {
         IGNORE
     }
 
-    private record RowAction(KeyMapping mapping, RowActionType type, int x, int y, int width, int height, Component label, Component tooltip) {
+    private record RowAction(KeyMapping mapping, RowActionType type, int x, int y, int width, int height, Component label, Component tooltip, String categoryId) {
+        private RowAction(net.minecraft.client.KeyMapping mapping, RowActionType type, int x, int y, int width, int height, Component label, Component tooltip) {
+            this(mapping, type, x, y, width, height, label, tooltip, null);
+        }
         private boolean contains(double mouseX, double mouseY) {
             return mouseX >= this.x && mouseX < this.x + this.width && mouseY >= this.y && mouseY < this.y + this.height;
         }
