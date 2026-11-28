@@ -10,7 +10,11 @@
     "ViewBoardTooltipMixin",
     "ControlsTooltipLayerMixin",
     "PopupScrollMixin",
-    "RebindingTooltipMixin"
+    "RebindingTooltipMixin",
+    "KeybindConflictStripeMixin",
+    "KeyBindsScreenAccessor",
+    "KeyEntryAccessor",
+    "SelectionListAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

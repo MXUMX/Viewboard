@@ -5,6 +5,8 @@ import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.util.FormattedCharSequence;
+import com.mx.viewboard.client.layout.ManagementScreenLayout;
 import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -23,10 +25,11 @@ public final class KeybindRulesScreen extends Screen {
     private static final int COLOR_PANEL = 0xE0151515;
     private static final int COLOR_BORDER = 0xFF2B2B2B;
     private static final int ROW_HEIGHT = 28;
-    private static final int HEADER_TOP = 22;
     private static final int FOOTER_H = 34;
     private static final int PADDING = 12;
 
+    private ManagementScreenLayout.Plan frame;
+    private List<FormattedCharSequence> subtitleLines = List.of();
     private final Screen parent;
     private final String targetGroupId;
     private final ViewBoardKeybindRules rules = ViewBoardKeybindRules.getInstance();
@@ -52,8 +55,15 @@ public final class KeybindRulesScreen extends Screen {
     @Override
     protected void init() {
         this.rules.ensureLoaded();
+        Component subtitle = this.targetGroupId == null
+            ? Component.translatable(this.rules.config().ignoreEnabled()
+                ? (this.rules.config().groupsEnabled() ? "viewboard.rules.subtitle" : "viewboard.rules.subtitle_ignore")
+                : "viewboard.rules.subtitle_groups")
+            : Component.translatable("viewboard.rules.assign_subtitle", this.targetGroupName());
+        this.subtitleLines = this.font.split(subtitle, Math.max(1, this.width - 32));
+        this.frame = ManagementScreenLayout.fit(this.height, this.font.lineHeight, this.subtitleLines.size(), 1);
 
-        this.searchBox = new EditBox(this.font, PADDING + 8, 30, this.searchBoxWidth(), 20, Component.translatable("viewboard.rules.search"));
+        this.searchBox = new EditBox(this.font, PADDING + 8, this.frame.toolbarTop(), this.searchBoxWidth(), 20, Component.translatable("viewboard.rules.search"));
         this.searchBox.setHint(Component.translatable("viewboard.rules.search"));
         this.searchBox.setMaxLength(80);
         this.addRenderableWidget(this.searchBox);
@@ -62,11 +72,11 @@ public final class KeybindRulesScreen extends Screen {
             this.ignoredFilter = this.ignoredFilter.next();
             this.refreshFilterButton();
             this.refreshList();
-        }).bounds(this.searchBox.getX() + this.searchBox.getWidth() + 6, 30, 96, 20).build());
+        }).bounds(this.searchBox.getX() + this.searchBox.getWidth() + 6, this.frame.toolbarTop(), 96, 20).build());
         this.refreshFilterButton();
 
-        int listTop = this.searchBox.getY() + this.searchBox.getHeight() + 8;
-        int listBottom = this.height - 28 - 6;
+        int listTop = this.frame.listTop();
+        int listBottom = this.frame.footerTop();
         this.rulesList = this.addRenderableWidget(new RulesList(Minecraft.getInstance(), this.width, this.height, listTop, ROW_HEIGHT));
         this.rulesList.updateSizeAndPosition(this.width, Math.max(40, listBottom - listTop), listTop);
         this.refreshList();
@@ -95,8 +105,8 @@ public final class KeybindRulesScreen extends Screen {
             this.backButton.setPosition(this.width / 2 - 75, this.height - 28);
         }
         if (this.rulesList != null && this.searchBox != null) {
-            int listTop = this.searchBox.getY() + this.searchBox.getHeight() + 8;
-            int listBottom = this.height - 28 - 6;
+            int listTop = this.frame.listTop();
+            int listBottom = this.frame.footerTop();
             this.rulesList.updateSizeAndPosition(this.width, Math.max(40, listBottom - listTop), listTop);
         }
     }
@@ -118,23 +128,24 @@ public final class KeybindRulesScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        int left = PADDING;
-        int right = this.width - PADDING;
-        int top = HEADER_TOP;
-        int bottom = this.height - FOOTER_H;
+        int left = 0;
+        int right = this.width;
+        int top = this.frame.listTop();
+        int bottom = this.frame.footerTop();
 
+        // Keep Minecraft's background in the header and footer.
         guiGraphics.fill(left, top, right, bottom, COLOR_PANEL);
         guiGraphics.fill(left, top, right, top + 1, COLOR_BORDER);
         guiGraphics.fill(left, bottom - 1, right, bottom, COLOR_BORDER);
         guiGraphics.fill(left, top, left + 1, bottom, COLOR_BORDER);
         guiGraphics.fill(right - 1, top, right, bottom, COLOR_BORDER);
 
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 8, COLOR_TEXT);
-        guiGraphics.drawCenteredString(this.font, this.targetGroupId == null
-            ? Component.translatable(this.rules.config().ignoreEnabled()
-                ? (this.rules.config().groupsEnabled() ? "viewboard.rules.subtitle" : "viewboard.rules.subtitle_ignore")
-                : "viewboard.rules.subtitle_groups")
-            : Component.translatable("viewboard.rules.assign_subtitle", this.targetGroupName()), this.width / 2, 18, COLOR_SUBTEXT);
+        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, this.frame.titleY(), COLOR_TEXT);
+        int subtitleY = this.frame.subtitleY();
+        for (var line : this.subtitleLines) {
+            guiGraphics.drawCenteredString(this.font, line, this.width / 2, subtitleY, COLOR_SUBTEXT);
+            subtitleY += this.font.lineHeight + 1;
+        }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
@@ -280,15 +291,12 @@ public final class KeybindRulesScreen extends Screen {
 
             int textRight = (this.groupButton.visible ? groupX : ignoreX) - 8;
             String title = Component.translatable(this.mapping.getName()).getString();
-            String category = Component.translatable(ViewBoardKeybindRules.categoryString(this.mapping)).getString();
+            String category = ViewBoardKeybindRules.categoryLabel(ViewBoardKeybindRules.categoryString(this.mapping)).getString();
             String key = this.mapping.getTranslatedKeyMessage().getString();
 
-            guiGraphics.drawString(font, title, left + 8, rowTop + 4, COLOR_TEXT, false);
-            guiGraphics.drawString(font, category + " | " + key, left + 8, rowTop + 14, COLOR_SUBTEXT, false);
+            guiGraphics.drawString(font, font.plainSubstrByWidth(title, Math.max(0, textRight - left - 12)), left + 8, rowTop + 4, COLOR_TEXT, false);
+            guiGraphics.drawString(font, font.plainSubstrByWidth(category + " | " + key, Math.max(0, textRight - left - 12)), left + 8, rowTop + 14, COLOR_SUBTEXT, false);
 
-            if (font.width(title) > textRight - left - 12) {
-                guiGraphics.fill(textRight - 12, rowTop + 3, textRight, rowTop + 12, 0xE0151515);
-            }
         }
 
         @Override
