@@ -105,7 +105,7 @@ public final class KeybindTooltips {
         if (owned == null) return null;
         Screen screen = owned.screen().get();
         Button button = owned.button().get();
-        if (screen != null && button != null && minecraft.screen == screen) {
+        if (screen != null && button != null && minecraft.gui.screen() == screen) {
             ViewBoardPopup.offer(screen, owned.id(), owned.content(), ViewBoardPopup.bounds(button));
         }
         // The common foreground renderer owns drawing; native hover timing/narration stay intact.
