@@ -174,18 +174,25 @@ All supported targets are listed in `.github/release-targets.json`.
 A release is one mod version (for example `v1.3.0`) containing every target's
 loader/Minecraft-specific JAR and sources JAR.
 
-Before releasing, commit the same `mod_version` in every target branch, add
-`releases/<version>.md`, and push all target branches under the canonical names
-in the manifest. Local `codex/` branches must be pushed to their corresponding
-canonical target names. Keep the manifest, scripts, and workflows synchronized.
-The release workflow must also be available on the repository's default branch
-so GitHub offers its manual trigger. Then run **Release all supported builds**
-with that mod version. No branch push creates a release automatically.
+Before releasing, commit the same `mod_version` in every target branch and push
+all target branches under the canonical names in the manifest. Local `codex/`
+branches must be pushed to their corresponding canonical target names.
+
+Keep `releases/<version>.md` **only on the repository's default branch**
+(currently `neoforge-26.1.2`). The release planner always checks out the default
+branch, even if the workflow is started from another branch. Its notes are shared
+by every build and publishing platform; no other branch needs a `releases/` folder.
+Keep the manifest, scripts, and workflows synchronized across target branches.
+
+Run **Release all supported builds** with the mod version. The release workflow
+must be present on the default branch so GitHub offers its manual trigger.
+No branch push creates a release automatically.
 
 The workflow validates all branches first, pins their commits, builds/tests the
 whole matrix, and verifies all expected assets. It creates a draft, uploads all
 files, and only then publishes one GitHub release. An existing release is never
 overwritten; a failed upload leaves a draft to inspect/remove before retrying.
+The release tag points to the default-branch commit used by the planner.
 Release notes include the exact commits used for each supported target.
 
 Modrinth and CurseForge receive separate compatibility-labeled files from that
