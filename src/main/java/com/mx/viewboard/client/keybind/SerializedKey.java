@@ -15,14 +15,25 @@ public record SerializedKey(InputConstants.Type type, int value) {
             return fromInputKey(InputConstants.UNKNOWN);
         }
 
+        if (raw.startsWith("key.")) {
+            try { return fromInputKey(InputConstants.getKey(raw)); }
+            catch (IllegalArgumentException exception) { return fromInputKey(InputConstants.UNKNOWN); }
+        }
         String[] parts = raw.split(":", 2);
         if (parts.length != 2) {
             return fromInputKey(InputConstants.UNKNOWN);
         }
 
         try {
-            InputConstants.Type type = InputConstants.Type.valueOf(parts[0].trim().toUpperCase(Locale.ROOT));
+            String kind = parts[0].trim().toUpperCase(Locale.ROOT);
             int value = Integer.parseInt(parts[1].trim());
+            if (kind.equals("KEYSYM")) return fromInputKey(InputConstants.getKey(LegacyKeyNames.keyboard(value)));
+            if (kind.equals("MOUSE")) {
+                int button = switch (value) { case 0 -> InputConstants.MOUSE_BUTTON_LEFT; case 1 -> InputConstants.MOUSE_BUTTON_RIGHT; case 2 -> InputConstants.MOUSE_BUTTON_MIDDLE; default -> value + 1; };
+                return new SerializedKey(InputConstants.Type.MOUSE, button);
+            }
+            // Old platform-specific GLFW scan codes cannot be safely reinterpreted as SDL scan codes.
+            InputConstants.Type type = InputConstants.Type.valueOf(kind);
             return new SerializedKey(type, value);
         } catch (IllegalArgumentException exception) {
             return fromInputKey(InputConstants.UNKNOWN);
@@ -34,7 +45,16 @@ public record SerializedKey(InputConstants.Type type, int value) {
     }
 
     public String asConfigString() {
-        return this.type.name() + ":" + this.value;
+        return this.toInputKey().getName();
+    }
+
+    public int mouseButtonNumber() {
+        return switch (this.value) {
+            case InputConstants.MOUSE_BUTTON_LEFT -> 1;
+            case InputConstants.MOUSE_BUTTON_RIGHT -> 2;
+            case InputConstants.MOUSE_BUTTON_MIDDLE -> 3;
+            default -> this.value;
+        };
     }
 
     public boolean isUnknown() {
@@ -50,7 +70,7 @@ public record SerializedKey(InputConstants.Type type, int value) {
             return nativeName;
         }
 
-        // GLFW may return whitespace even when Minecraft has a proper localized name.
+        // The input backend may return whitespace even when Minecraft has a proper localized name.
         if (Language.getInstance().has(key.getName())) {
             Component translatedName = Component.translatable(key.getName());
             if (!translatedName.getString().isBlank()) return translatedName;
@@ -61,9 +81,8 @@ public record SerializedKey(InputConstants.Type type, int value) {
             if (!namedFallback.getString().isBlank()) return namedFallback;
         }
         Component codeFallback = switch (this.type) {
-            case KEYSYM -> Component.translatable("viewboard.key.keyboard_code", this.value);
-            case SCANCODE -> Component.translatable("viewboard.key.scancode", this.value);
-            case MOUSE -> Component.translatable("viewboard.key.mouse_code", this.value + 1);
+            case KEYBOARD -> Component.translatable("viewboard.key.keyboard_code", this.value);
+            case MOUSE -> Component.translatable("viewboard.key.mouse_code", this.mouseButtonNumber());
         };
         return codeFallback.getString().isBlank() ? Component.literal(this.asConfigString()) : codeFallback;
     }

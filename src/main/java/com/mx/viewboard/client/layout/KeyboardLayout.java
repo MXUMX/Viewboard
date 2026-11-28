@@ -9,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.lwjgl.glfw.GLFW;
 
 public final class KeyboardLayout {
     private static final String SECTION_F13 = "f13";
@@ -56,7 +55,7 @@ public final class KeyboardLayout {
         float customX = 0.0F;
         for (int index = 0; index < customKeys.size(); index++) {
             SerializedKey key = customKeys.get(index);
-            float width = key.type() == InputConstants.Type.SCANCODE ? 1.8F : 1.4F;
+            float width = 1.4F;
             if (customX + width > HARDWARE_WIDTH) {
                 customX = 0.0F;
                 customY += 1.2F;
@@ -108,179 +107,179 @@ public final class KeyboardLayout {
     private static List<SlotDefinition> createBaseSlots() {
         List<SlotDefinition> slots = new ArrayList<>();
 
-        addRow(slots, SECTION_F13, (HARDWARE_WIDTH - 15.4F) / 2, 0.0F, new Object[][] {
-            {"f13", GLFW.GLFW_KEY_F13, "F13", 1.0F},
-            {"f14", GLFW.GLFW_KEY_F14, "F14", 1.0F},
-            {"f15", GLFW.GLFW_KEY_F15, "F15", 1.0F},
-            {"f16", GLFW.GLFW_KEY_F16, "F16", 1.0F},
-            {"f17", GLFW.GLFW_KEY_F17, "F17", 1.0F},
-            {"f18", GLFW.GLFW_KEY_F18, "F18", 1.0F},
-            {"f19", GLFW.GLFW_KEY_F19, "F19", 1.0F},
-            {"f20", GLFW.GLFW_KEY_F20, "F20", 1.0F},
-            {"f21", GLFW.GLFW_KEY_F21, "F21", 1.0F},
-            {"f22", GLFW.GLFW_KEY_F22, "F22", 1.0F},
-            {"f23", GLFW.GLFW_KEY_F23, "F23", 1.0F},
-            {"f24", GLFW.GLFW_KEY_F24, "F24", 1.0F},
-            {"f25", GLFW.GLFW_KEY_F25, "F25", 1.0F}
+        addRow(slots, SECTION_F13, (HARDWARE_WIDTH - 14.2F) / 2, 0.0F, new Object[][] {
+            {"f13", InputConstants.getKey("key.keyboard.f13").getValue(), "F13", 1.0F},
+            {"f14", InputConstants.getKey("key.keyboard.f14").getValue(), "F14", 1.0F},
+            {"f15", InputConstants.getKey("key.keyboard.f15").getValue(), "F15", 1.0F},
+            {"f16", InputConstants.getKey("key.keyboard.f16").getValue(), "F16", 1.0F},
+            {"f17", InputConstants.getKey("key.keyboard.f17").getValue(), "F17", 1.0F},
+            {"f18", InputConstants.getKey("key.keyboard.f18").getValue(), "F18", 1.0F},
+            {"f19", InputConstants.getKey("key.keyboard.f19").getValue(), "F19", 1.0F},
+            {"f20", InputConstants.getKey("key.keyboard.f20").getValue(), "F20", 1.0F},
+            {"f21", InputConstants.getKey("key.keyboard.f21").getValue(), "F21", 1.0F},
+            {"f22", InputConstants.getKey("key.keyboard.f22").getValue(), "F22", 1.0F},
+            {"f23", InputConstants.getKey("key.keyboard.f23").getValue(), "F23", 1.0F},
+            {"f24", InputConstants.getKey("key.keyboard.f24").getValue(), "F24", 1.0F},
+
         });
 
         addRow(slots, SECTION_FUNCTIONS, 0.0F, 1.8F, new Object[][] {
-            {"escape", GLFW.GLFW_KEY_ESCAPE, "Esc", 1.0F}
+            {"escape", InputConstants.getKey("key.keyboard.escape").getValue(), "Esc", 1.0F}
         });
         addRow(slots, SECTION_FUNCTIONS, 2.6F, 1.8F, new Object[][] {
-            {"f1", GLFW.GLFW_KEY_F1, "F1", 1.0F},
-            {"f2", GLFW.GLFW_KEY_F2, "F2", 1.0F},
-            {"f3", GLFW.GLFW_KEY_F3, "F3", 1.0F},
-            {"f4", GLFW.GLFW_KEY_F4, "F4", 1.0F}
+            {"f1", InputConstants.getKey("key.keyboard.f1").getValue(), "F1", 1.0F},
+            {"f2", InputConstants.getKey("key.keyboard.f2").getValue(), "F2", 1.0F},
+            {"f3", InputConstants.getKey("key.keyboard.f3").getValue(), "F3", 1.0F},
+            {"f4", InputConstants.getKey("key.keyboard.f4").getValue(), "F4", 1.0F}
         });
         addRow(slots, SECTION_FUNCTIONS, 7.6F, 1.8F, new Object[][] {
-            {"f5", GLFW.GLFW_KEY_F5, "F5", 1.0F},
-            {"f6", GLFW.GLFW_KEY_F6, "F6", 1.0F},
-            {"f7", GLFW.GLFW_KEY_F7, "F7", 1.0F},
-            {"f8", GLFW.GLFW_KEY_F8, "F8", 1.0F}
+            {"f5", InputConstants.getKey("key.keyboard.f5").getValue(), "F5", 1.0F},
+            {"f6", InputConstants.getKey("key.keyboard.f6").getValue(), "F6", 1.0F},
+            {"f7", InputConstants.getKey("key.keyboard.f7").getValue(), "F7", 1.0F},
+            {"f8", InputConstants.getKey("key.keyboard.f8").getValue(), "F8", 1.0F}
         });
         addRow(slots, SECTION_FUNCTIONS, 12.6F, 1.8F, new Object[][] {
-            {"f9", GLFW.GLFW_KEY_F9, "F9", 1.0F},
-            {"f10", GLFW.GLFW_KEY_F10, "F10", 1.0F},
-            {"f11", GLFW.GLFW_KEY_F11, "F11", 1.0F},
-            {"f12", GLFW.GLFW_KEY_F12, "F12", 1.0F}
+            {"f9", InputConstants.getKey("key.keyboard.f9").getValue(), "F9", 1.0F},
+            {"f10", InputConstants.getKey("key.keyboard.f10").getValue(), "F10", 1.0F},
+            {"f11", InputConstants.getKey("key.keyboard.f11").getValue(), "F11", 1.0F},
+            {"f12", InputConstants.getKey("key.keyboard.f12").getValue(), "F12", 1.0F}
         });
         addRow(slots, SECTION_SYSTEM, NAV_X, 1.8F, new Object[][] {
-            {"printscreen", GLFW.GLFW_KEY_PRINT_SCREEN, "PrtSc", 1.0F},
-            {"scrolllock", GLFW.GLFW_KEY_SCROLL_LOCK, "ScrLk", 1.0F},
-            {"pause", GLFW.GLFW_KEY_PAUSE, "Pause", 1.0F}
+            {"printscreen", InputConstants.getKey("key.keyboard.print.screen").getValue(), "PrtSc", 1.0F},
+            {"scrolllock", InputConstants.getKey("key.keyboard.scroll.lock").getValue(), "ScrLk", 1.0F},
+            {"pause", InputConstants.getKey("key.keyboard.pause").getValue(), "Pause", 1.0F}
         });
 
         addRow(slots, SECTION_MAIN, 0.0F, 3.6F, new Object[][] {
-            {"grave", GLFW.GLFW_KEY_GRAVE_ACCENT, "`", 1.0F},
-            {"digit1", GLFW.GLFW_KEY_1, "1", 1.0F},
-            {"digit2", GLFW.GLFW_KEY_2, "2", 1.0F},
-            {"digit3", GLFW.GLFW_KEY_3, "3", 1.0F},
-            {"digit4", GLFW.GLFW_KEY_4, "4", 1.0F},
-            {"digit5", GLFW.GLFW_KEY_5, "5", 1.0F},
-            {"digit6", GLFW.GLFW_KEY_6, "6", 1.0F},
-            {"digit7", GLFW.GLFW_KEY_7, "7", 1.0F},
-            {"digit8", GLFW.GLFW_KEY_8, "8", 1.0F},
-            {"digit9", GLFW.GLFW_KEY_9, "9", 1.0F},
-            {"digit0", GLFW.GLFW_KEY_0, "0", 1.0F},
-            {"minus", GLFW.GLFW_KEY_MINUS, "-", 1.0F},
-            {"equals", GLFW.GLFW_KEY_EQUAL, "=", 1.0F},
-            {"backspace", GLFW.GLFW_KEY_BACKSPACE, "Back", 2.2F}
+            {"grave", InputConstants.getKey("key.keyboard.grave.accent").getValue(), "`", 1.0F},
+            {"digit1", InputConstants.getKey("key.keyboard.1").getValue(), "1", 1.0F},
+            {"digit2", InputConstants.getKey("key.keyboard.2").getValue(), "2", 1.0F},
+            {"digit3", InputConstants.getKey("key.keyboard.3").getValue(), "3", 1.0F},
+            {"digit4", InputConstants.getKey("key.keyboard.4").getValue(), "4", 1.0F},
+            {"digit5", InputConstants.getKey("key.keyboard.5").getValue(), "5", 1.0F},
+            {"digit6", InputConstants.getKey("key.keyboard.6").getValue(), "6", 1.0F},
+            {"digit7", InputConstants.getKey("key.keyboard.7").getValue(), "7", 1.0F},
+            {"digit8", InputConstants.getKey("key.keyboard.8").getValue(), "8", 1.0F},
+            {"digit9", InputConstants.getKey("key.keyboard.9").getValue(), "9", 1.0F},
+            {"digit0", InputConstants.getKey("key.keyboard.0").getValue(), "0", 1.0F},
+            {"minus", InputConstants.getKey("key.keyboard.minus").getValue(), "-", 1.0F},
+            {"equals", InputConstants.getKey("key.keyboard.equal").getValue(), "=", 1.0F},
+            {"backspace", InputConstants.getKey("key.keyboard.backspace").getValue(), "Back", 2.2F}
         });
         addRow(slots, SECTION_NAVIGATION, NAV_X, 3.6F, new Object[][] {
-            {"insert", GLFW.GLFW_KEY_INSERT, "Ins", 1.0F},
-            {"home", GLFW.GLFW_KEY_HOME, "Home", 1.0F},
-            {"pageup", GLFW.GLFW_KEY_PAGE_UP, "PgUp", 1.0F}
+            {"insert", InputConstants.getKey("key.keyboard.insert").getValue(), "Ins", 1.0F},
+            {"home", InputConstants.getKey("key.keyboard.home").getValue(), "Home", 1.0F},
+            {"pageup", InputConstants.getKey("key.keyboard.page.up").getValue(), "PgUp", 1.0F}
         });
         addRow(slots, SECTION_NUMPAD, NUMPAD_X, 3.6F, new Object[][] {
-            {"numlock", GLFW.GLFW_KEY_NUM_LOCK, "Num", 1.0F},
-            {"kpdivide", GLFW.GLFW_KEY_KP_DIVIDE, "K/", 1.0F},
-            {"kpmultiply", GLFW.GLFW_KEY_KP_MULTIPLY, "K*", 1.0F},
-            {"kpsubtract", GLFW.GLFW_KEY_KP_SUBTRACT, "K-", 1.0F}
+            {"numlock", InputConstants.getKey("key.keyboard.num.lock").getValue(), "Num", 1.0F},
+            {"kpdivide", InputConstants.getKey("key.keyboard.keypad.divide").getValue(), "K/", 1.0F},
+            {"kpmultiply", InputConstants.getKey("key.keyboard.keypad.multiply").getValue(), "K*", 1.0F},
+            {"kpsubtract", InputConstants.getKey("key.keyboard.keypad.subtract").getValue(), "K-", 1.0F}
         });
 
         addRow(slots, SECTION_MAIN, 0.0F, 4.8F, new Object[][] {
-            {"tab", GLFW.GLFW_KEY_TAB, "Tab", 1.5F},
-            {"q", GLFW.GLFW_KEY_Q, "Q", 1.0F},
-            {"w", GLFW.GLFW_KEY_W, "W", 1.0F},
-            {"e", GLFW.GLFW_KEY_E, "E", 1.0F},
-            {"r", GLFW.GLFW_KEY_R, "R", 1.0F},
-            {"t", GLFW.GLFW_KEY_T, "T", 1.0F},
-            {"y", GLFW.GLFW_KEY_Y, "Y", 1.0F},
-            {"u", GLFW.GLFW_KEY_U, "U", 1.0F},
-            {"i", GLFW.GLFW_KEY_I, "I", 1.0F},
-            {"o", GLFW.GLFW_KEY_O, "O", 1.0F},
-            {"p", GLFW.GLFW_KEY_P, "P", 1.0F},
-            {"leftbracket", GLFW.GLFW_KEY_LEFT_BRACKET, "[", 1.0F},
-            {"rightbracket", GLFW.GLFW_KEY_RIGHT_BRACKET, "]", 1.0F},
-            {"backslash", GLFW.GLFW_KEY_BACKSLASH, "\\", 1.7F}
+            {"tab", InputConstants.getKey("key.keyboard.tab").getValue(), "Tab", 1.5F},
+            {"q", InputConstants.getKey("key.keyboard.q").getValue(), "Q", 1.0F},
+            {"w", InputConstants.getKey("key.keyboard.w").getValue(), "W", 1.0F},
+            {"e", InputConstants.getKey("key.keyboard.e").getValue(), "E", 1.0F},
+            {"r", InputConstants.getKey("key.keyboard.r").getValue(), "R", 1.0F},
+            {"t", InputConstants.getKey("key.keyboard.t").getValue(), "T", 1.0F},
+            {"y", InputConstants.getKey("key.keyboard.y").getValue(), "Y", 1.0F},
+            {"u", InputConstants.getKey("key.keyboard.u").getValue(), "U", 1.0F},
+            {"i", InputConstants.getKey("key.keyboard.i").getValue(), "I", 1.0F},
+            {"o", InputConstants.getKey("key.keyboard.o").getValue(), "O", 1.0F},
+            {"p", InputConstants.getKey("key.keyboard.p").getValue(), "P", 1.0F},
+            {"leftbracket", InputConstants.getKey("key.keyboard.left.bracket").getValue(), "[", 1.0F},
+            {"rightbracket", InputConstants.getKey("key.keyboard.right.bracket").getValue(), "]", 1.0F},
+            {"backslash", InputConstants.getKey("key.keyboard.backslash").getValue(), "\\", 1.7F}
         });
         addRow(slots, SECTION_NAVIGATION, NAV_X, 4.8F, new Object[][] {
-            {"delete", GLFW.GLFW_KEY_DELETE, "Del", 1.0F},
-            {"end", GLFW.GLFW_KEY_END, "End", 1.0F},
-            {"pagedown", GLFW.GLFW_KEY_PAGE_DOWN, "PgDn", 1.0F}
+            {"delete", InputConstants.getKey("key.keyboard.delete").getValue(), "Del", 1.0F},
+            {"end", InputConstants.getKey("key.keyboard.end").getValue(), "End", 1.0F},
+            {"pagedown", InputConstants.getKey("key.keyboard.page.down").getValue(), "PgDn", 1.0F}
         });
         addRow(slots, SECTION_NUMPAD, NUMPAD_X, 4.8F, new Object[][] {
-            {"kp7", GLFW.GLFW_KEY_KP_7, "K7", 1.0F},
-            {"kp8", GLFW.GLFW_KEY_KP_8, "K8", 1.0F},
-            {"kp9", GLFW.GLFW_KEY_KP_9, "K9", 1.0F},
-            {"kpadd", GLFW.GLFW_KEY_KP_ADD, "K+", 1.0F}
+            {"kp7", InputConstants.getKey("key.keyboard.keypad.7").getValue(), "K7", 1.0F},
+            {"kp8", InputConstants.getKey("key.keyboard.keypad.8").getValue(), "K8", 1.0F},
+            {"kp9", InputConstants.getKey("key.keyboard.keypad.9").getValue(), "K9", 1.0F},
+            {"kpadd", InputConstants.getKey("key.keyboard.keypad.add").getValue(), "K+", 1.0F}
         });
 
         addRow(slots, SECTION_MAIN, 0.0F, 6.0F, new Object[][] {
-            {"capslock", GLFW.GLFW_KEY_CAPS_LOCK, "Caps", 1.8F},
-            {"a", GLFW.GLFW_KEY_A, "A", 1.0F},
-            {"s", GLFW.GLFW_KEY_S, "S", 1.0F},
-            {"d", GLFW.GLFW_KEY_D, "D", 1.0F},
-            {"f", GLFW.GLFW_KEY_F, "F", 1.0F},
-            {"g", GLFW.GLFW_KEY_G, "G", 1.0F},
-            {"h", GLFW.GLFW_KEY_H, "H", 1.0F},
-            {"j", GLFW.GLFW_KEY_J, "J", 1.0F},
-            {"k", GLFW.GLFW_KEY_K, "K", 1.0F},
-            {"l", GLFW.GLFW_KEY_L, "L", 1.0F},
-            {"semicolon", GLFW.GLFW_KEY_SEMICOLON, ";", 1.0F},
-            {"apostrophe", GLFW.GLFW_KEY_APOSTROPHE, "'", 1.0F},
-            {"enter", GLFW.GLFW_KEY_ENTER, "Enter", 2.6F}
+            {"capslock", InputConstants.getKey("key.keyboard.caps.lock").getValue(), "Caps", 1.8F},
+            {"a", InputConstants.getKey("key.keyboard.a").getValue(), "A", 1.0F},
+            {"s", InputConstants.getKey("key.keyboard.s").getValue(), "S", 1.0F},
+            {"d", InputConstants.getKey("key.keyboard.d").getValue(), "D", 1.0F},
+            {"f", InputConstants.getKey("key.keyboard.f").getValue(), "F", 1.0F},
+            {"g", InputConstants.getKey("key.keyboard.g").getValue(), "G", 1.0F},
+            {"h", InputConstants.getKey("key.keyboard.h").getValue(), "H", 1.0F},
+            {"j", InputConstants.getKey("key.keyboard.j").getValue(), "J", 1.0F},
+            {"k", InputConstants.getKey("key.keyboard.k").getValue(), "K", 1.0F},
+            {"l", InputConstants.getKey("key.keyboard.l").getValue(), "L", 1.0F},
+            {"semicolon", InputConstants.getKey("key.keyboard.semicolon").getValue(), ";", 1.0F},
+            {"apostrophe", InputConstants.getKey("key.keyboard.apostrophe").getValue(), "'", 1.0F},
+            {"enter", InputConstants.getKey("key.keyboard.enter").getValue(), "Enter", 2.6F}
         });
         addRow(slots, SECTION_NUMPAD, NUMPAD_X, 6.0F, new Object[][] {
-            {"kp4", GLFW.GLFW_KEY_KP_4, "K4", 1.0F},
-            {"kp5", GLFW.GLFW_KEY_KP_5, "K5", 1.0F},
-            {"kp6", GLFW.GLFW_KEY_KP_6, "K6", 1.0F},
-            {"kpequal", GLFW.GLFW_KEY_KP_EQUAL, "K=", 1.0F}
+            {"kp4", InputConstants.getKey("key.keyboard.keypad.4").getValue(), "K4", 1.0F},
+            {"kp5", InputConstants.getKey("key.keyboard.keypad.5").getValue(), "K5", 1.0F},
+            {"kp6", InputConstants.getKey("key.keyboard.keypad.6").getValue(), "K6", 1.0F},
+            {"kpequal", InputConstants.getKey("key.keyboard.keypad.equal").getValue(), "K=", 1.0F}
         });
 
         addRow(slots, SECTION_MAIN, 0.0F, 7.2F, new Object[][] {
-            {"leftshift", GLFW.GLFW_KEY_LEFT_SHIFT, "LShift", 2.2F},
-            {"world1", GLFW.GLFW_KEY_WORLD_1, "W1", 1.0F},
-            {"z", GLFW.GLFW_KEY_Z, "Z", 1.0F},
-            {"x", GLFW.GLFW_KEY_X, "X", 1.0F},
-            {"c", GLFW.GLFW_KEY_C, "C", 1.0F},
-            {"v", GLFW.GLFW_KEY_V, "V", 1.0F},
-            {"b", GLFW.GLFW_KEY_B, "B", 1.0F},
-            {"n", GLFW.GLFW_KEY_N, "N", 1.0F},
-            {"m", GLFW.GLFW_KEY_M, "M", 1.0F},
-            {"comma", GLFW.GLFW_KEY_COMMA, ",", 1.0F},
-            {"period", GLFW.GLFW_KEY_PERIOD, ".", 1.0F},
-            {"slash", GLFW.GLFW_KEY_SLASH, "/", 1.0F},
-            {"rightshift", GLFW.GLFW_KEY_RIGHT_SHIFT, "RShift", 2.2F}
+            {"leftshift", InputConstants.getKey("key.keyboard.left.shift").getValue(), "LShift", 2.2F},
+            {"world1", InputConstants.getKey("key.keyboard.world.1").getValue(), "W1", 1.0F},
+            {"z", InputConstants.getKey("key.keyboard.z").getValue(), "Z", 1.0F},
+            {"x", InputConstants.getKey("key.keyboard.x").getValue(), "X", 1.0F},
+            {"c", InputConstants.getKey("key.keyboard.c").getValue(), "C", 1.0F},
+            {"v", InputConstants.getKey("key.keyboard.v").getValue(), "V", 1.0F},
+            {"b", InputConstants.getKey("key.keyboard.b").getValue(), "B", 1.0F},
+            {"n", InputConstants.getKey("key.keyboard.n").getValue(), "N", 1.0F},
+            {"m", InputConstants.getKey("key.keyboard.m").getValue(), "M", 1.0F},
+            {"comma", InputConstants.getKey("key.keyboard.comma").getValue(), ",", 1.0F},
+            {"period", InputConstants.getKey("key.keyboard.period").getValue(), ".", 1.0F},
+            {"slash", InputConstants.getKey("key.keyboard.slash").getValue(), "/", 1.0F},
+            {"rightshift", InputConstants.getKey("key.keyboard.right.shift").getValue(), "RShift", 2.2F}
         });
         addRow(slots, SECTION_ARROWS, NAV_X + 1.2F, 7.2F, new Object[][] {
-            {"up", GLFW.GLFW_KEY_UP, "Up", 1.0F}
+            {"up", InputConstants.getKey("key.keyboard.up").getValue(), "Up", 1.0F}
         });
         addRow(slots, SECTION_NUMPAD, NUMPAD_X, 7.2F, new Object[][] {
-            {"kp1", GLFW.GLFW_KEY_KP_1, "K1", 1.0F},
-            {"kp2", GLFW.GLFW_KEY_KP_2, "K2", 1.0F},
-            {"kp3", GLFW.GLFW_KEY_KP_3, "K3", 1.0F},
-            {"kpenter", GLFW.GLFW_KEY_KP_ENTER, "KEnt", 1.0F}
+            {"kp1", InputConstants.getKey("key.keyboard.keypad.1").getValue(), "K1", 1.0F},
+            {"kp2", InputConstants.getKey("key.keyboard.keypad.2").getValue(), "K2", 1.0F},
+            {"kp3", InputConstants.getKey("key.keyboard.keypad.3").getValue(), "K3", 1.0F},
+            {"kpenter", InputConstants.getKey("key.keyboard.keypad.enter").getValue(), "KEnt", 1.0F}
         });
 
         addRow(slots, SECTION_MAIN, 0.0F, 8.4F, new Object[][] {
-            {"leftcontrol", GLFW.GLFW_KEY_LEFT_CONTROL, "LCtrl", 1.4F},
-            {"leftsuper", GLFW.GLFW_KEY_LEFT_SUPER, "LSuper", 1.2F},
-            {"leftalt", GLFW.GLFW_KEY_LEFT_ALT, "LAlt", 1.2F},
-            {"space", GLFW.GLFW_KEY_SPACE, "Space", 5.9F},
-            {"rightalt", GLFW.GLFW_KEY_RIGHT_ALT, "RAlt", 1.2F},
-            {"world2", GLFW.GLFW_KEY_WORLD_2, "W2", 1.0F},
-            {"rightsuper", GLFW.GLFW_KEY_RIGHT_SUPER, "RSuper", 1.2F},
-            {"menu", GLFW.GLFW_KEY_MENU, "Menu", 1.2F},
-            {"rightcontrol", GLFW.GLFW_KEY_RIGHT_CONTROL, "RCtrl", 1.4F}
+            {"leftcontrol", InputConstants.getKey("key.keyboard.left.control").getValue(), "LCtrl", 1.4F},
+            {"leftsuper", InputConstants.getKey("key.keyboard.left.win").getValue(), "LSuper", 1.2F},
+            {"leftalt", InputConstants.getKey("key.keyboard.left.alt").getValue(), "LAlt", 1.2F},
+            {"space", InputConstants.getKey("key.keyboard.space").getValue(), "Space", 5.9F},
+            {"rightalt", InputConstants.getKey("key.keyboard.right.alt").getValue(), "RAlt", 1.2F},
+            {"world2", InputConstants.getKey("key.keyboard.world.2").getValue(), "W2", 1.0F},
+            {"rightsuper", InputConstants.getKey("key.keyboard.right.win").getValue(), "RSuper", 1.2F},
+            {"menu", InputConstants.getKey("key.keyboard.application").getValue(), "Menu", 1.2F},
+            {"rightcontrol", InputConstants.getKey("key.keyboard.right.control").getValue(), "RCtrl", 1.4F}
         });
         addRow(slots, SECTION_ARROWS, NAV_X, 8.4F, new Object[][] {
-            {"left", GLFW.GLFW_KEY_LEFT, "Left", 1.0F},
-            {"down", GLFW.GLFW_KEY_DOWN, "Down", 1.0F},
-            {"right", GLFW.GLFW_KEY_RIGHT, "Right", 1.0F}
+            {"left", InputConstants.getKey("key.keyboard.left").getValue(), "Left", 1.0F},
+            {"down", InputConstants.getKey("key.keyboard.down").getValue(), "Down", 1.0F},
+            {"right", InputConstants.getKey("key.keyboard.right").getValue(), "Right", 1.0F}
         });
         addRow(slots, SECTION_NUMPAD, NUMPAD_X, 8.4F, new Object[][] {
-            {"kp0", GLFW.GLFW_KEY_KP_0, "K0", 2.2F},
-            {"kpdecimal", GLFW.GLFW_KEY_KP_DECIMAL, "K.", 1.0F}
+            {"kp0", InputConstants.getKey("key.keyboard.keypad.0").getValue(), "K0", 2.2F},
+            {"kpdecimal", InputConstants.getKey("key.keyboard.keypad.period").getValue(), "K.", 1.0F}
         });
 
         Object[][] mouseButtons = {
-            {"mouse-left", -100, "Left Click", 2.4F},
-            {"mouse-right", -99, "Right Click", 2.4F},
-            {"mouse-middle", -98, "Middle Click", 2.4F},
-            {"mouse-x1", -97, "Side 1", 1.8F},
-            {"mouse-x2", -96, "Side 2", 1.8F}
+            {"mouse-left", InputConstants.MOUSE_BUTTON_LEFT, "Left Click", 2.4F},
+            {"mouse-right", InputConstants.MOUSE_BUTTON_RIGHT, "Right Click", 2.4F},
+            {"mouse-middle", InputConstants.MOUSE_BUTTON_MIDDLE, "Middle Click", 2.4F},
+            {"mouse-x1", InputConstants.MOUSE_BUTTON_4, "Side 1", 1.8F},
+            {"mouse-x2", InputConstants.MOUSE_BUTTON_5, "Side 2", 1.8F}
         };
         float keyboardWidth = 0.0F;
         for (SlotDefinition slot : slots) {
@@ -326,8 +325,8 @@ public final class KeyboardLayout {
             String label = (String) key[2];
             float width = sectionId.equals(SECTION_MAIN) && index == row.length - 1
                 ? MAIN_WIDTH - x : (float) key[3];
-            InputConstants.Type type = value <= -96 ? InputConstants.Type.MOUSE : InputConstants.Type.KEYSYM;
-            int keyValue = value <= -96 ? Math.abs(value + 100) : value;
+            InputConstants.Type type = sectionId.equals(SECTION_MOUSE) ? InputConstants.Type.MOUSE : InputConstants.Type.KEYBOARD;
+            int keyValue = value;
             slots.add(new SlotDefinition(slotId, sectionId, new SerializedKey(type, keyValue), label, x, y, width));
             x += width + 0.2F;
         }

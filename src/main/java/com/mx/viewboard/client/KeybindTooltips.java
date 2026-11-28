@@ -81,8 +81,8 @@ public final class KeybindTooltips {
                 body.add(joinBindings(ignoredLabels, compact));
             }
         }
-        Component title = key.type() == InputConstants.Type.MOUSE && key.value() >= 0 && key.value() < 5
-            ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + key.value()), key.value() + 1)
+        Component title = key.type() == InputConstants.Type.MOUSE && key.mouseButtonNumber() >= 1 && key.mouseButtonNumber() <= 5
+            ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + (key.mouseButtonNumber() - 1)), key.mouseButtonNumber())
             : key.displayName();
         return new Content(title.copy().withStyle(style -> style.withColor(TEXT).withBold(false)), List.copyOf(body));
     }
@@ -105,7 +105,7 @@ public final class KeybindTooltips {
         if (owned == null) return null;
         Screen screen = owned.screen().get();
         Button button = owned.button().get();
-        if (screen != null && button != null && minecraft.screen == screen) {
+        if (screen != null && button != null && minecraft.gui.screen() == screen) {
             ViewBoardPopup.offer(screen, owned.id(), owned.content(), ViewBoardPopup.bounds(button));
         }
         // The common foreground renderer owns drawing; native hover timing/narration stay intact.

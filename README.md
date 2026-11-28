@@ -6,7 +6,16 @@
 
 ViewBoard is a client-side Fabric mod that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
 
-ViewBoard supports most GUI scales, but the keyboard view is currently most comfortable at GUI scale `3` or below.
+Keyboard View adapts to the scaled GUI viewport. Toolbar buttons wrap into rows,
+compact windows use a shorter header, and tall keyboards scroll inside their panel
+while keeping complete key labels. Use the mouse wheel over the keyboard to see more keys.
+
+## Supported builds
+
+Fabric and NeoForge builds cover Minecraft **1.20.1, 1.21.1, 1.21.2, 1.21.3,
+1.21.5, 1.21.11, 26.1.2, 26.2, and 26.3**. Forge also supports 1.20.1.
+Use the file matching both your Minecraft version and mod loader. Each mod release
+includes every supported target; see `.github/release-targets.json` for the full list.
 
 ## Requirements
 
@@ -25,6 +34,8 @@ ViewBoard supports most GUI scales, but the keyboard view is currently most comf
 - Adds bound keys missing from the selected layout as centered extra rows below the mouse buttons, including extra mouse buttons and scan-code bindings. Unbound keys do not create extra tiles.
 - Keeps Minecraft's localized key names when available, with readable international-key or numeric fallbacks for blank/untranslated names.
 - Provides hover tooltips that list the keybinds using each key.
+- Uses compact, vertically centered Group/Ignore controls with full-size letters.
+- Switches keybind tooltips immediately between visible rows, bridging only tiny gaps without capturing popup hover.
 
 ### Keybind Rules and Conflict Management
 
@@ -107,9 +118,12 @@ The following defaults preserve the full mod experience:
 {
   "simpleMode": false,
   "compactTooltips": false,
-  "ignoreFeature": "default",
-  "keybindGroupsFeature": "default",
-  "controlsListWidthFeature": "default"
+  "showControlsRowButtons": true,
+  "features": {
+    "ignoreFeature": "default",
+    "keybindGroupsFeature": "default",
+    "controlsListWidthFeature": "default"
+  }
 }
 ```
 
@@ -125,12 +139,13 @@ Ignored bindings appear in a separate
 Compact mode joins names within each section while keeping the section heading
 on its own line. Names retain normal text styling: ignoring a binding excludes
 its conflicts from checks and does not disable the keybind.
-Tall popups scroll with the mouse wheel while hovering the key or popup. Their
+Tall popups scroll with the mouse wheel while hovering the key or keybind button.
+The popup is passive: it never captures hover or stops following the cursor. Its
 bounds use the current scaled GUI viewport; popups hide if that viewport cannot
 fit a readable title and body. After rebinding, leave and re-enter the key button
 to show its popup again.
 
-These fields belong alongside the existing layout, width, ignored bindings, and groups settings.
+Short `_...` hints appear beside settings. Feature overrides live in the final `features` section. Older flat configs migrate automatically.
 Set `simpleMode` to `true` for Keyboard View only, including its layout selector,
 key usage, conflict display, and tooltips. Each feature can override the preset:
 
@@ -140,7 +155,7 @@ key usage, conflict display, and tooltips. Each feature can override the preset:
 | `"enabled"` | Enabled | Enabled |
 | `"disabled"` | Disabled | Disabled |
 
-For example, `"simpleMode": true` and `"ignoreFeature": "enabled"` keep Keyboard View
+For example, `"simpleMode": true` and `"features": {"ignoreFeature": "enabled"}` keep Keyboard View
 and ignore tools, while groups and width adjustments remain disabled. Missing,
 null, or unrecognized feature values follow the preset.
 
@@ -150,3 +165,49 @@ width choices are retained. Disabling groups restores original bindings only whe
 they still match the group trigger. Re-enabling groups remembers key changes made
 while disabled before applying shared triggers again. The per-member `suspended`
 field is maintained automatically; leave it unchanged when editing the config.
+
+
+## Releasing a mod version
+
+Branch pushes and pull requests only build and test; they never publish.
+All supported targets are listed in `.github/release-targets.json`.
+A release is one mod version (for example `v1.3.0`) containing every target's
+loader/Minecraft-specific JAR and sources JAR.
+
+Before releasing, commit the same `mod_version` in every target branch, add
+`releases/<version>.md`, and push all target branches under the canonical names
+in the manifest. Local `codex/` branches must be pushed to their corresponding
+canonical target names. Keep the manifest, scripts, and workflows synchronized.
+The release workflow must also be available on the repository's default branch
+so GitHub offers its manual trigger. Then run **Release all supported builds**
+with that mod version. No branch push creates a release automatically.
+
+The workflow validates all branches first, pins their commits, builds/tests the
+whole matrix, and verifies all expected assets. It creates a draft, uploads all
+files, and only then publishes one GitHub release. An existing release is never
+overwritten; a failed upload leaves a draft to inspect/remove before retrying.
+Release notes include the exact commits used for each supported target.
+
+Modrinth and CurseForge receive separate compatibility-labeled files from that
+same complete build matrix after the GitHub release succeeds. Their uploads use
+the existing repository secrets. If a platform upload fails, re-run only that
+failed job; do not start another release or re-run successful publication jobs.
+
+
+## Section controls and conflict defaults
+
+The vanilla `minecraft:debug` section is ignored for conflict checks by default.
+This applies when upgrading an older config too. Ignoring affects conflict display,
+not whether the shortcuts work. An individual binding can override its section,
+and both individual overrides and section choices survive restarts.
+
+The G/I buttons on a section header apply to every binding in that section,
+including entries outside the currently visible rows or search results. G opens
+the group picker, where **Add all** moves the section into the chosen group;
+**Remove all** restores its original bindings. Bulk edits save once.
+
+Set `"showControlsRowButtons": false` in `config/viewboard-client.json`, then restart
+Minecraft, to hide Group/Ignore buttons beside both keybinds and section headers.
+The default is `true`. This visibility setting preserves Ignore and Group behavior
+and access through Keyboard View's management screens. The existing feature
+overrides can still disable Ignore or Groups entirely.

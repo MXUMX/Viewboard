@@ -4,21 +4,20 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 public enum KeyModifier {
-    NONE("", -1, -1),
-    SHIFT("Shift", GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT),
-    CONTROL("Control", GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL),
-    ALT("Alt", GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT);
+    NONE("", "key.keyboard.unknown", "key.keyboard.unknown"),
+    SHIFT("Shift", "key.keyboard.left.shift", "key.keyboard.right.shift"),
+    CONTROL("Control", "key.keyboard.left.control", "key.keyboard.right.control"),
+    ALT("Alt", "key.keyboard.left.alt", "key.keyboard.right.alt");
 
     public static final KeyModifier[] MODIFIER_VALUES = {SHIFT, CONTROL, ALT};
 
     private final String displayName;
-    private final int leftKey;
-    private final int rightKey;
+    private final String leftKey;
+    private final String rightKey;
 
-    KeyModifier(String displayName, int leftKey, int rightKey) {
+    KeyModifier(String displayName, String leftKey, String rightKey) {
         this.displayName = displayName;
         this.leftKey = leftKey;
         this.rightKey = rightKey;
@@ -34,11 +33,11 @@ public enum KeyModifier {
     }
 
     public boolean matches(InputConstants.Key key) {
-        if (this == NONE || key == null || key.getType() != InputConstants.Type.KEYSYM) {
+        if (this == NONE || key == null || key.getType() != InputConstants.Type.KEYBOARD) {
             return false;
         }
         int value = key.getValue();
-        return value == this.leftKey || value == this.rightKey;
+        return value == InputConstants.getKey(this.leftKey).getValue() || value == InputConstants.getKey(this.rightKey).getValue();
     }
 
     public boolean isActive(InputConstants.Key ignoredPrimaryKey) {
@@ -48,8 +47,8 @@ public enum KeyModifier {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft != null
             && minecraft.getWindow() != null
-            && (InputConstants.isKeyDown(minecraft.getWindow(), this.leftKey)
-                || InputConstants.isKeyDown(minecraft.getWindow(), this.rightKey));
+            && (InputConstants.isKeyDown(InputConstants.getKey(this.leftKey).getValue())
+                || InputConstants.isKeyDown(InputConstants.getKey(this.rightKey).getValue()));
     }
 
     public Component getCombinedName(InputConstants.Key key, Supplier<Component> keyName) {

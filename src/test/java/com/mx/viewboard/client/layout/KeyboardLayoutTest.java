@@ -8,13 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KeyboardLayoutTest {
     @Test
     void layoutSwitchRemapsAlphabetPositions() {
-        KeyboardLayoutSpec.LayoutKey azertyQSlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.AZERTY, "q", "KEYSYM:81", "Q");
-        KeyboardLayoutSpec.LayoutKey azertyASlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.AZERTY, "a", "KEYSYM:65", "A");
-        KeyboardLayoutSpec.LayoutKey qwertzYSlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.QWERTZ, "y", "KEYSYM:89", "Y");
+        KeyboardLayoutSpec.LayoutKey azertyQSlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.AZERTY, "q", "key.keyboard.q", "Q");
+        KeyboardLayoutSpec.LayoutKey azertyASlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.AZERTY, "a", "key.keyboard.a", "A");
+        KeyboardLayoutSpec.LayoutKey qwertzYSlot = KeyboardLayoutSpec.resolve(KeyboardLayoutId.QWERTZ, "y", "key.keyboard.y", "Y");
 
-        assertEquals("KEYSYM:65", azertyQSlot.serializedKey());
-        assertEquals("KEYSYM:81", azertyASlot.serializedKey());
-        assertEquals("KEYSYM:90", qwertzYSlot.serializedKey());
+        assertEquals("key.keyboard.a", azertyQSlot.serializedKey());
+        assertEquals("key.keyboard.q", azertyASlot.serializedKey());
+        assertEquals("key.keyboard.z", qwertzYSlot.serializedKey());
     }
 
     @Test
