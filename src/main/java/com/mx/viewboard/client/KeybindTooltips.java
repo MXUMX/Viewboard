@@ -31,9 +31,14 @@ public final class KeybindTooltips {
 
     private KeybindTooltips() {}
 
-    public record Content(Component title, List<Component> body) {
+    public record Content(Component title, List<Component> headerDetails, List<Component> body) {
+        public Content(Component title, List<Component> body) {
+            this(title, List.of(), body);
+        }
+
         public Component message() {
             MutableComponent message = title.copy();
+            for (Component line : headerDetails) message.append("\n").append(line);
             for (Component line : body) message.append("\n").append(line);
             return message;
         }
@@ -46,7 +51,7 @@ public final class KeybindTooltips {
         Content content = forKey(key, key.isUnknown() ? List.of(current.get()) : states, current.get());
         MutableComponent suffix = modifierSuffix(current.get());
         return suffix.getString().isBlank() ? content
-            : new Content(content.title().copy().append(suffix), content.body());
+            : new Content(content.title().copy().append(suffix), content.headerDetails(), content.body());
     }
 
     public static Content forKey(SerializedKey key, List<ViewBoardKeybindRules.KeyBindingState> states) {
@@ -64,7 +69,8 @@ public final class KeybindTooltips {
         List<Component> body = new ArrayList<>();
         var context = hoveredBinding != null ? hoveredBinding : matching.size() == 1 ? matching.get(0) : null;
         String standaloneGroupBinding = context != null && context.groupName() != null ? context.keybindId() : null;
-        if (standaloneGroupBinding != null) body.add(group(context.groupName(), context.ignored()));
+        List<Component> headerDetails = standaloneGroupBinding == null ? List.of()
+            : List.of(group(context.groupName(), context.ignored()));
         if (matching.isEmpty()) {
             body.add(secondary(Component.translatable("viewboard.tooltip.unused")));
         } else {
@@ -92,7 +98,7 @@ public final class KeybindTooltips {
         Component title = key.type() == InputConstants.Type.MOUSE && key.value() >= 0 && key.value() < 5
             ? Component.translatable("viewboard.tooltip.mouse_button", Component.translatable("viewboard.mouse." + key.value()), key.value() + 1)
             : key.displayName();
-        return new Content(title.copy().withStyle(style -> style.withColor(TEXT).withBold(false)), List.copyOf(body));
+        return new Content(title.copy().withStyle(style -> style.withColor(TEXT).withBold(false)), headerDetails, List.copyOf(body));
     }
 
     public static List<FormattedCharSequence> wrap(Font font, List<Component> lines, int screenWidth) {
