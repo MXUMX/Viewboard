@@ -20,31 +20,31 @@ public final class KeyboardLayoutSpec {
 
     private static LayoutKey resolveAzerty(String slotId, String defaultKey, String defaultLabel) {
         return switch (slotId) {
-            case "grave" -> new LayoutKey("KEYSYM:162", "<");
-            case "digit1" -> new LayoutKey("KEYSYM:49", "&");
-            case "digit3" -> new LayoutKey("KEYSYM:51", "\"");
-            case "digit4" -> new LayoutKey("KEYSYM:52", "'");
-            case "digit5" -> new LayoutKey("KEYSYM:53", "(");
-            case "digit6" -> new LayoutKey("KEYSYM:54", "-");
-            case "digit8" -> new LayoutKey("KEYSYM:56", "_");
-            case "minus" -> new LayoutKey("KEYSYM:45", ")");
-            case "q" -> new LayoutKey("KEYSYM:65", "A");
-            case "w" -> new LayoutKey("KEYSYM:90", "Z");
-            case "a" -> new LayoutKey("KEYSYM:81", "Q");
-            case "semicolon" -> new LayoutKey("KEYSYM:77", "M");
-            case "world1" -> new LayoutKey("KEYSYM:87", "W");
-            case "z" -> new LayoutKey("KEYSYM:87", "W");
-            case "m" -> new LayoutKey("KEYSYM:59", ";");
-            case "period" -> new LayoutKey("KEYSYM:46", ":");
-            case "slash" -> new LayoutKey("KEYSYM:47", "!");
+            case "grave" -> new LayoutKey("key.keyboard.world.2", "<");
+            case "digit1" -> new LayoutKey("key.keyboard.1", "&");
+            case "digit3" -> new LayoutKey("key.keyboard.3", "\"");
+            case "digit4" -> new LayoutKey("key.keyboard.4", "'");
+            case "digit5" -> new LayoutKey("key.keyboard.5", "(");
+            case "digit6" -> new LayoutKey("key.keyboard.6", "-");
+            case "digit8" -> new LayoutKey("key.keyboard.8", "_");
+            case "minus" -> new LayoutKey("key.keyboard.minus", ")");
+            case "q" -> new LayoutKey("key.keyboard.a", "A");
+            case "w" -> new LayoutKey("key.keyboard.z", "Z");
+            case "a" -> new LayoutKey("key.keyboard.q", "Q");
+            case "semicolon" -> new LayoutKey("key.keyboard.m", "M");
+            case "world1" -> new LayoutKey("key.keyboard.w", "W");
+            case "z" -> new LayoutKey("key.keyboard.w", "W");
+            case "m" -> new LayoutKey("key.keyboard.semicolon", ";");
+            case "period" -> new LayoutKey("key.keyboard.period", ":");
+            case "slash" -> new LayoutKey("key.keyboard.slash", "!");
             default -> new LayoutKey(defaultKey, defaultLabel);
         };
     }
 
     private static LayoutKey resolveQwertz(String slotId, String defaultKey, String defaultLabel) {
         return switch (slotId) {
-            case "y" -> new LayoutKey("KEYSYM:90", "Z");
-            case "z" -> new LayoutKey("KEYSYM:89", "Y");
+            case "y" -> new LayoutKey("key.keyboard.z", "Z");
+            case "z" -> new LayoutKey("key.keyboard.y", "Y");
             default -> new LayoutKey(defaultKey, defaultLabel);
         };
     }

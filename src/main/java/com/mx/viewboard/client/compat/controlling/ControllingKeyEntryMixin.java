@@ -1,5 +1,7 @@
 package com.mx.viewboard.client.compat.controlling;
 
+import org.spongepowered.asm.mixin.injection.Redirect;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.mx.viewboard.client.ControlsScreenBridge;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.lang.reflect.Field;
@@ -74,4 +76,11 @@ public abstract class ControllingKeyEntryMixin {
         Object list = viewboard$getField(self, "this$0");
         return (KeyBindsScreen) viewboard$getField(list, "controlsScreen");
     }
+    @Redirect(method = "*",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", remap = true), require = 0, remap = false)
+    private void viewboard$omitConflictStripe(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, int color) {
+        // Match the draw call across render-method renames and loader mappings.
+        // Controlling's optional replacement row has the same decorative stripe.
+    }
+
 }
