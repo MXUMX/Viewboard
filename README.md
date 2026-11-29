@@ -4,7 +4,7 @@
 
 [<img src="https://img.shields.io/curseforge/dt/1485396?logo=curseforge&style=for-the-badge" alt="CurseForge Downloads" />](https://www.curseforge.com/minecraft/mc-mods/viewboard)
 
-ViewBoard is a client-side NeoForge mod that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
+ViewBoard is a client-side Minecraft mod for Fabric, NeoForge, and Forge that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
 
 Keyboard View adapts to the scaled GUI viewport. Toolbar buttons wrap into rows,
 compact windows use a shorter header, and tall keyboards scroll inside their panel
@@ -19,9 +19,9 @@ includes every supported target; see `.github/release-targets.json` for the full
 
 ## Requirements
 
-- NeoForge
+- Fabric (Fabric Loader and Fabric API), NeoForge, or Forge, matching your Minecraft version
 - A supported Minecraft version for the branch or release you are using
-- The Java version required by that Minecraft/NeoForge target
+- The Java version required by that Minecraft/loader target
 
 ## Feature List
 
@@ -48,6 +48,7 @@ includes every supported target; see `.github/release-targets.json` for the full
 
 - Adds keybind groups for bindings that should intentionally share one trigger.
 - Lets grouped keybinds use a shared key while preserving their original binding for restoration.
+- Supports modifier keys on group triggers, using each loader's supported modifiers.
 - Provides a group editor for creating, renaming, assigning, removing, and deleting groups.
 - Excludes same-group bindings from effective conflict summaries.
 
@@ -90,15 +91,15 @@ build/libs/
 The build produces both the mod jar and a matching `-sources` jar. The generated filenames follow this pattern:
 
 ```text
-viewboard-neoforge-<minecraft-version>-<mod-version>.jar
-viewboard-neoforge-<minecraft-version>-<mod-version>-sources.jar
+viewboard-<loader>-<minecraft-version>-<mod-version>.jar
+viewboard-<loader>-<minecraft-version>-<mod-version>-sources.jar
 ```
 
 ## Project Layout
 
 - `src/main/java` contains the mod source code
 - `src/main/resources` contains metadata and assets
-- `build.gradle` and `gradle.properties` define the NeoForge build
+- `build.gradle` and `gradle.properties` define each branch's Minecraft/loader build
 
 ## Mod ID
 
@@ -183,15 +184,18 @@ Before releasing, commit the same `mod_version` in every target branch and push
 all target branches under the canonical names in the manifest. Local `codex/`
 branches must be pushed to their corresponding canonical target names.
 
-Keep `releases/<version>.md` **only on the repository's default branch**
-(currently `neoforge-26.1.2`). The release planner always checks out the default
-branch, even if the workflow is started from another branch. Its notes are shared
-by every build and publishing platform; no other branch needs a `releases/` folder.
-Keep the manifest, scripts, and workflows synchronized across target branches.
+Maintain the full README, `releases/<version>.md`, `.github/release-targets.json`,
+`.github/scripts/`, and `.github/workflows/release.yml` **only on the repository's
+default branch** (currently `neoforge-26.1.2`). Other target branches contain a README
+link here and their own build/test workflow, build files, source, and license.
+Project documentation and release tooling do not need to be copied between targets.
+Release-tool tests run in CI wherever the tooling is present; every branch still
+builds and tests its own mod.
 
-Run **Release all supported builds** with the mod version. The release workflow
-must be present on the default branch so GitHub offers its manual trigger.
-No branch push creates a release automatically.
+Run **Release all supported builds** from the default branch with the mod version.
+The release planner checks out the default branch and pins the release tooling and
+every target build to exact commits. Release notes are shared by every target and
+publishing platform. No branch push creates a release automatically.
 
 The workflow validates all branches first, pins their commits, builds/tests the
 whole matrix, and verifies all expected assets. It creates a draft, uploads all
@@ -204,6 +208,17 @@ Modrinth and CurseForge receive separate compatibility-labeled files from that
 same complete build matrix after the GitHub release succeeds. Their uploads use
 the existing repository secrets. If a platform upload fails, re-run only that
 failed job; do not start another release or re-run successful publication jobs.
+
+
+## Minecraft 26.3 input migration
+
+Minecraft 26.3 uses Minecraft's SDL keyboard and mouse identifiers. Saved ViewBoard
+keys are written using Minecraft key names so keyboard numbers and the right/middle
+mouse-button ordering cannot be confused with older GLFW identifiers. Existing
+`KEYSYM` and `MOUSE` config entries are read through a legacy identity conversion.
+Old platform-specific `SCANCODE` values cannot be mapped reliably; those unusual
+bindings need to be reassigned on 26.3. SDL exposes F1 through F24, so the
+former GLFW-only F25 tile is omitted. Other bound keys still appear as extra tiles.
 
 
 ## Section controls and conflict defaults
