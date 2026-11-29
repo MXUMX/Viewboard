@@ -111,7 +111,10 @@ This project is licensed under the MIT License. See `LICENSE` for details.
 
 ## Simple Mode and feature overrides
 
-Edit `config/viewboard-client.json` while Minecraft is closed, then restart the game.
+Edit and save `config/viewboard-client.json` while Minecraft is running. Valid edits
+apply automatically within about one second, including open ViewBoard menus.
+Incomplete or invalid JSON keeps the last working settings and is not overwritten
+by autosaves. Reloading waits until active key capture or group naming finishes.
 The following defaults preserve the full mod experience:
 
 ```json
@@ -233,8 +236,8 @@ including entries outside the currently visible rows or search results. G opens
 the group picker, where **Add all** moves the section into the chosen group;
 **Remove all** restores its original bindings. Bulk edits save once.
 
-Set `"showControlsRowButtons": false` in `config/viewboard-client.json`, then restart
-Minecraft, to hide Group/Ignore buttons beside both keybinds and section headers.
+Set `"showControlsRowButtons": false` in `config/viewboard-client.json` to hide
+Group/Ignore buttons beside both keybinds and section headers.
 The default is `true`. This visibility setting preserves Ignore and Group behavior
 and access through Keyboard View's management screens. The existing feature
 overrides can still disable Ignore or Groups entirely.

@@ -134,6 +134,7 @@ public final class ViewBoardClientEvents {
         Minecraft mc = Minecraft.getInstance();
 
         if (mc.level != null || mc.screen != null) {
+            ConfigReloadHandler.tick();
             com.mx.viewboard.client.keybind.ViewBoardKeybindRules
                 .getInstance()
                 .syncRuntimeState();
