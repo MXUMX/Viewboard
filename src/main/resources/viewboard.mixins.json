@@ -5,6 +5,7 @@
   "refmap": "viewboard.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "ScreenRefreshAccess",
     "KeyBindsScreenMixin",
     "KeyEntryLayoutMixin",
     "KeyEntryPresentationMixin",
