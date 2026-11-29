@@ -119,6 +119,7 @@ public final class ViewBoardClientEvents {
 
     private static void onClientTick(Minecraft client) {
         if (client.level != null || client.gui.screen() != null) {
+            ConfigReloadHandler.tick();
             RULES.syncRuntimeState();
         }
     }
