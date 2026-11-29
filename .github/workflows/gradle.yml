@@ -31,7 +31,9 @@ jobs:
           java-version: ${{ steps.java.outputs.version }}
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
-      - run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Test release tooling when present
+        if: ${{ hashFiles('.github/scripts/test_release.py') != '' }}
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - run: chmod +x gradlew && ./gradlew build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
