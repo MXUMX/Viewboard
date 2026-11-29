@@ -19,7 +19,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class KeybindRulesScreen extends Screen {
+public final class KeybindRulesScreen extends Screen implements LiveConfigScreen {
     private static final int COLOR_TEXT = 0xFFFFFFFF;
     private static final int COLOR_SUBTEXT = 0xFFB8B8B8;
     private static final int COLOR_PANEL = 0xE0151515;
@@ -84,6 +84,23 @@ public final class KeybindRulesScreen extends Screen {
         this.backButton = this.addRenderableWidget(Button.builder(this.targetGroupId == null ? Component.translatable("gui.back") : Component.translatable("viewboard.rules.close"), button -> this.onClose())
             .bounds(this.width / 2 - 75, this.height - 28, 150, 20)
             .build());
+    }
+
+    @Override
+    public Screen configParent() { return this.parent; }
+
+    @Override
+    public boolean configAvailable() {
+        return this.rules.config().rulesEnabled() && (this.targetGroupId == null
+            || this.rules.groups().stream().anyMatch(group -> group.id().equals(this.targetGroupId)));
+    }
+
+    @Override
+    public void refreshConfig() {
+        String query = this.searchBox.getValue();
+        this.rebuildWidgets();
+        this.searchBox.setValue(query);
+        this.refreshList();
     }
 
     @Override

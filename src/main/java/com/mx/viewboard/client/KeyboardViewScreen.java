@@ -19,7 +19,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class KeyboardViewScreen extends Screen {
+public final class KeyboardViewScreen extends Screen implements LiveConfigScreen {
     private static final int COLOR_UNUSED = 0xFFEFEFEF;
     private static final int COLOR_SINGLE = 0xFF59D978;
     private static final int COLOR_CONFLICT = 0xFFE05252;
@@ -79,6 +79,16 @@ public final class KeyboardViewScreen extends Screen {
             .build());
 
         this.refreshButtons();
+    }
+
+    @Override
+    public Screen configParent() { return this.parent; }
+
+    @Override
+    public void refreshConfig() {
+        int scroll = this.keyboardScroll;
+        this.rebuildWidgets();
+        this.keyboardScroll = scroll;
     }
 
     @Override
