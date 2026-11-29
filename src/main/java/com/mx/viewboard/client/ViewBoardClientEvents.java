@@ -1,5 +1,6 @@
 package com.mx.viewboard.client;
 
+import com.mx.viewboard.ViewBoardMod;
 import com.mx.viewboard.client.keybind.ControlsListWidthMode;
 import com.mx.viewboard.client.keybind.ViewBoardKeybindRules;
 import java.lang.reflect.Field;
@@ -19,6 +20,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = ViewBoardMod.MOD_ID, value = Dist.CLIENT)
 public final class ViewBoardClientEvents {
 
     private static final Map<KeyBindsScreen, Button> KEYBOARD_VIEW_BUTTONS = new WeakHashMap<>();
