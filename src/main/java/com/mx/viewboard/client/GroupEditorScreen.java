@@ -27,7 +27,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-public final class GroupEditorScreen extends Screen {
+public final class GroupEditorScreen extends Screen implements LiveConfigScreen {
     private static final int COLOR_TEXT = 0xFFFFFFFF;
     private static final int COLOR_SUBTEXT = 0xFFB8B8B8;
     private static final int COLOR_PANEL = 0xE0151515;
@@ -192,6 +192,23 @@ public final class GroupEditorScreen extends Screen {
             .build());
 
         this.applyLayoutToWidgets();
+        this.refreshAll();
+    }
+
+    @Override
+    public Screen configParent() { return this.parent; }
+
+    @Override
+    public boolean configAvailable() { return this.rules.config().groupsEnabled(); }
+
+    @Override
+    public boolean deferConfigReload() { return this.popupMode != PopupMode.NONE || this.captureMode != CaptureMode.NONE; }
+
+    @Override
+    public void refreshConfig() {
+        String query = this.searchBox.getValue();
+        this.rebuildWidgets();
+        this.searchBox.setValue(query);
         this.refreshAll();
     }
 
