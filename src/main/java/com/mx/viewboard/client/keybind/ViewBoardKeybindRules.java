@@ -44,6 +44,32 @@ public final class ViewBoardKeybindRules {
         this.loaded = true;
     }
 
+    public boolean reloadConfigIfChanged() {
+        this.ensureLoaded();
+        var updated = ViewBoardConfigStore.poll();
+        if (updated.isEmpty()) return false;
+        var next = updated.get();
+        Map<String, KeyMapping> mappings = new LinkedHashMap<>();
+        Map<String, GroupConfigTransition.Binding> current = new LinkedHashMap<>();
+        for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            mappings.putIfAbsent(mapping.getName(), mapping);
+            current.putIfAbsent(mapping.getName(), new GroupConfigTransition.Binding(SerializedKey.fromInputKey(mapping.getKey()).asConfigString(), mapping.getKeyModifier().name()));
+        }
+        var transition = GroupConfigTransition.reconcile(this.config, next, current,
+            (key, modifier) -> new GroupConfigTransition.Binding(SerializedKey.parse(key).asConfigString(), parseModifier(modifier).name()));
+        this.config = next;
+        transition.bindings().forEach((id, binding) -> {
+            KeyMapping mapping = mappings.get(id);
+            mapping.setKeyModifierAndCode(parseModifier(binding.modifier()), SerializedKey.parse(binding.key()).toInputKey());
+        });
+        if (!transition.bindings().isEmpty()) {
+            KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
+        }
+        if (transition.configChanged()) ViewBoardConfigStore.save(this.config);
+        return true;
+    }
+
     public ViewBoardClientConfig config() {
         this.ensureLoaded();
         return this.config;
