@@ -1,14 +1,49 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from release import prepare, verify_assets
+from release import main, prepare, verify_assets
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_prepare_keeps_platform_changelogs_free_of_the_github_build_list(self):
+        plan = {"include": [
+            {"branch": "forge-1.20.1", "sha": "a" * 40},
+            {"branch": "neoforge-26.1.2", "sha": "b" * 40},
+        ]}
+        changelog = "- Config edits now apply automatically.\n- Fixed group actions.\n"
+        original_directory = Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / ".github").mkdir()
+            (directory / ".github/release-targets.json").write_text("[]")
+            (directory / "releases").mkdir()
+            (directory / "releases/1.3.1.md").write_text(changelog)
+            try:
+                os.chdir(directory)
+                with patch("sys.argv", ["release.py", "prepare", "--version", "1.3.1"]), \
+                     patch("release.prepare", return_value=plan), \
+                     patch.dict(os.environ, {"GITHUB_OUTPUT": str(directory / "outputs"),
+                                             "GITHUB_REPOSITORY": "owner/project"}):
+                    main()
+            finally:
+                os.chdir(original_directory)
+            self.assertEqual((directory / "platform-changelog.md").read_text(), changelog)
+            self.assertEqual((directory / "releases/1.3.1.md").read_text(), changelog)
+            notes = (directory / "release-notes.md").read_text()
+            self.assertTrue(notes.startswith(changelog.rstrip()))
+            self.assertIn("<summary>Included builds (2)</summary>", notes)
+            self.assertNotIn("<details open", notes)
+            self.assertNotIn("## Included builds", notes)
+            for target in plan["include"]:
+                self.assertIn(f'https://github.com/owner/project/commit/{target["sha"]}', notes)
+                self.assertIn(f'[`{target["sha"][:7]}`]', notes)
+            self.assertEqual(json.loads((directory / "release-plan.json").read_text()), plan)
+
     def test_every_neoforge_game_version_has_a_fabric_build(self):
         targets = json.loads((Path(__file__).parents[1] / 'release-targets.json').read_text())
         games = lambda loader: {game for target in targets if target['loader'] == loader for game in target['minecraft']}

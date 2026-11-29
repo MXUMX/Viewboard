@@ -38,6 +38,16 @@ def verify_assets(plan, directory):
         raise ValueError("Empty release asset")
 
 
+def release_notes(changelog, plan, repository):
+    builds = plan["include"]
+    entries = "\n".join(
+        f'- `{target["branch"]}` · [`{target["sha"][:7]}`](https://github.com/{repository}/commit/{target["sha"]})'
+        for target in builds
+    )
+    return (changelog.rstrip() + f"\n\n<details>\n<summary>Included builds ({len(builds)})</summary>\n\n"
+            + entries + "\n\n</details>\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["prepare", "verify"])
@@ -47,10 +57,10 @@ def main():
     if args.command == "prepare":
         plan = prepare(args.version, json.loads(Path(".github/release-targets.json").read_text()))
         Path("release-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
-        notes = Path(f"releases/{args.version}.md").read_text()
-        notes += "\n\n## Included builds\n\n" + "\n".join(
-            f'- {t["branch"]} (`{t["sha"]}`)' for t in plan["include"]) + "\n"
+        changelog = Path(f"releases/{args.version}.md").read_text()
+        notes = release_notes(changelog, plan, os.environ.get("GITHUB_REPOSITORY", "MXUMX/Viewboard"))
         Path("release-notes.md").write_text(notes)
+        Path("platform-changelog.md").write_text(changelog)
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write("matrix=" + json.dumps(plan, separators=(",", ":")) + "\n")
     else:

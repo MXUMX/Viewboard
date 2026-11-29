@@ -20,17 +20,20 @@ builds and tests its own mod.
 
 Run **Release all supported builds** from the default branch with the mod version.
 The release planner checks out the default branch and pins the release tooling and
-every target build to exact commits. Release notes are shared by every target and
-publishing platform. No branch push creates a release automatically.
+every target build to exact commits. The same changelog is shared by every target.
+GitHub adds a collapsed build list; Modrinth and CurseForge receive only the original
+changelog. No branch push creates a release automatically.
 
 The workflow validates all branches first, pins their commits, builds/tests the
 whole matrix, and verifies all expected assets. It creates a draft, uploads all
 files, and only then publishes one GitHub release. An existing release is never
 overwritten; a failed upload leaves a draft to inspect/remove before retrying.
 The release tag points to the default-branch commit used by the planner.
-Release notes include the exact commits used for each supported target.
+Release notes keep the exact commits in a collapsed **Included builds** section,
+with short commit links for each supported target.
 
 Modrinth and CurseForge receive separate compatibility-labeled files from that
-same complete build matrix after the GitHub release succeeds. Their uploads use
+same complete build matrix after the GitHub release succeeds. Every upload explicitly
+sets its environment to **client**, including Forge and NeoForge builds. Their uploads use
 the existing repository secrets. If a platform upload fails, re-run only that
 failed job; do not start another release or re-run successful publication jobs.

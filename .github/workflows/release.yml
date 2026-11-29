@@ -39,6 +39,7 @@ jobs:
           path: |
             release-plan.json
             release-notes.md
+            platform-changelog.md
           if-no-files-found: error
 
   build:
@@ -121,7 +122,8 @@ jobs:
           files: artifacts/${{ matrix.basename }}.jar
           name: ViewBoard ${{ inputs.version }} for ${{ matrix.branch }}
           version: ${{ inputs.version }}
-          changelog-file: release-notes.md
+          changelog-file: platform-changelog.md
           loaders: ${{ matrix.loader }}
+          environment: client
           game-versions: ${{ matrix.games }}
           version-type: release
