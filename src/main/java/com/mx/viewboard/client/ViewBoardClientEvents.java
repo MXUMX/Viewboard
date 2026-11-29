@@ -40,7 +40,8 @@ public final class ViewBoardClientEvents {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> onScreenInit(screen));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level != null || client.screen != null) {
-                RULES.syncRuntimeState();
+                ConfigReloadHandler.tick();
+            RULES.syncRuntimeState();
             }
         });
     }
