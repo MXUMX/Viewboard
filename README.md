@@ -6,73 +6,70 @@
 
 ViewBoard is a client-side Minecraft mod for Fabric, NeoForge, and Forge that adds a keyboard map and keybind-management tools to Minecraft's controls menu. It helps show which keys are used, conflicting, ignored, grouped, or still free.
 
-Keyboard View adapts to the scaled GUI viewport. Toolbar buttons wrap into rows,
-compact windows use a shorter header, and tall keyboards scroll inside their panel
-while keeping complete key labels. Use the mouse wheel over the keyboard to see more keys.
+Most pages and elements will adapt to the window size, and if elements don't fit they will become scrollable to accommodate. 
 
-## Supported builds
+## Supported versions
 
-Fabric and NeoForge builds cover Minecraft **1.20.1, 1.21.1, 1.21.2, 1.21.3,
-1.21.5, 1.21.11, 26.1.2, 26.2, and 26.3**. Forge also supports 1.20.1.
-Use the file matching both your Minecraft version and mod loader. Each mod release
-includes every supported target; see `.github/release-targets.json` for the full list.
+| Minecraft Version | Neoforge | Fabric | Forge |
+|---:|:---:|:---:|:---:|
+|1.20.1|✅|✅|✅|
+|1.21.1|✅|✅||
+|1.21.2|✅|✅||
+|1.21.3|✅|✅||
+|1.21.5|✅|✅||
+|1.21.11|✅|✅||
+|26.1.2|✅|✅||
+|26.2|✅|✅||
+|26.3|✅|✅||
 
-## Requirements
-
-- Fabric (Fabric Loader and Fabric API), NeoForge, or Forge, matching your Minecraft version
-- A supported Minecraft version for the branch or release you are using
-- The Java version required by that Minecraft/loader target
+<small><sub>See `.github/release-targets.json` for more details</sub></small>
 
 ## Feature List
 
-### Core Keyboard View
+### Keyboard View
 
 - Adds a `Keyboard View` button to Minecraft's Controls / Key Binds screen.
-- Shows a visual keyboard map with used, conflicting, and unused keys.
+- Shows a visual keyboard map that displays *used*, *conflicting*, and *unused*  keys.
 - Supports multiple keyboard layouts: `QWERTY`, `AZERTY`, and `QWERTZ`.
-- Shows mouse buttons and custom keys assigned through Minecraft's keybind settings.
-- Adds bound keys missing from the selected layout as centered extra rows below the mouse buttons, including extra mouse buttons and scan-code bindings. Unbound keys do not create extra tiles.
-- Keeps Minecraft's localized key names when available, with readable international-key or numeric fallbacks for blank/untranslated names.
-- Provides hover tooltips that list the keybinds using each key.
-- Uses compact, vertically centered Group/Ignore controls with full-size letters.
-- Switches keybind tooltips immediately between visible rows, bridging only tiny gaps without capturing popup hover.
+- Displays mouse buttons' keybinds
+- Support for displaying custom keys used in keybinds with GLFW detected hardware-specific scancodes
+- Provides hover tooltips that list the keybinds (conflicting or not) using each key.
 
-### Keybind Rules and Conflict Management
+### Keybind Rules and Conflict Management (Ignoring Keybinds)
 
-- Adds an ignore system for intentional keybind conflicts.
-- Suppresses ignored conflicts in ViewBoard's keyboard view.
-- Integrates with the vanilla Controls / Key Binds screen so ignored conflicts do not show as warnings there.
+- Adds an ignore system to hide the annoying red "conflict" brackets on intentional keybind conflicts.
 - Adds a Keybind Rules screen with search and filters for active or ignored bindings.
 
 ### Keybind Groups
 
 - Adds keybind groups for bindings that should intentionally share one trigger.
-- Lets grouped keybinds use a shared key while preserving their original binding for restoration.
+- Lets grouped keybinds use a shared key while preserving their original binding for restoration at a later time.
 - Supports modifier keys on group triggers, using each loader's supported modifiers.
 - Provides a group editor for creating, renaming, assigning, removing, and deleting groups.
-- Excludes same-group bindings from effective conflict summaries.
+- Automatically ignores same-group bindings from conflicting keybinds detection.
 
-### Controls Screen Layout
+### Keybinds settings page QOLs
 
-- Adds a saved Controls / Key Binds list-width option.
-- Width modes are `Default`, `Large`, and `Very Large`.
-- The wider modes help long keybind names and modded controls fit without overlapping ViewBoard's row tools.
+- Allow resizing Key Binds list's width.
+- Width choices: `Default`, `Large`, `Very Large`.
+- The wider modes help long keybind names and modded controls fit without overlapping. 
+- Automatically ignores the minecraft:debug F3 keybinds category from conflict checks. 
 
 ### Compatibility
 
-- Supports Controlling's replacement keybind screen, including ViewBoard ignore/group conflict rules, conflict filtering, and keybind tooltips.
-- Avoids FancyMenu widget-discovery slowdowns by rendering per-row ViewBoard tools without registering hundreds of extra screen widgets.
-- Works alongside KeyBind Bundles by skipping its non-key bundle control row while treating real bundle keybind rows like normal keybinds.
+- Supports Controlling's modified keybind screen, including ViewBoard ignore/group conflict rules, conflict filtering, and keybind tooltips.
+- Avoids FancyMenu widget-discovery slowdowns. 
+- Supports KeyBind Bundles's bundled keybinds. 
 
 ## Usage
 
-1. Open Minecraft's `Controls` / `Key Binds` screen.
-2. Use `Keyboard View` to open the keyboard map.
-3. Hover keys in the keyboard view to inspect usage, conflicts, ignored bindings, and grouped bindings.
-4. Use `Manage Rules` to search bindings, toggle ignored conflicts, or jump into group editing.
-5. Use the row `G` control to edit groups for a keybind.
-6. Use the row `I` control to toggle whether a keybind's conflict should be ignored.
-7. Use the width button on the keybind screen to cycle between `Default`, `Large`, and `Very Large`.
+In Minecraft's `Controls` / `Key Binds` screen:  
+- Use `Keyboard View` to open the keyboard map.
+- Hover over keys in the keyboard view to inspect usage, conflicts, ignored bindings, and grouped bindings.
+- Use `Manage Rules` to search bindings, toggle ignored conflicts, or edit keybind groups.
+- Use `G` button to edit groups for a keybind.
+- Use `I` button to toggle whether a keybind's should be ignored by conflict detection.
+- Use the top right width button to cycle between `Default`, `Large`, and `Very Large`.
 
 ## Build
 
@@ -95,28 +92,14 @@ viewboard-<loader>-<minecraft-version>-<mod-version>.jar
 viewboard-<loader>-<minecraft-version>-<mod-version>-sources.jar
 ```
 
-## Project Layout
-
-- `src/main/java` contains the mod source code
-- `src/main/resources` contains metadata and assets
-- `build.gradle` and `gradle.properties` define each branch's Minecraft/loader build
-
-## Mod ID
-
-The mod ID is `viewboard`.
-
 ## License
 
 This project is licensed under the MIT License. See `LICENSE` for details.
 
-## Simple Mode and feature overrides
+## Config File Structure
 
-Edit and save `config/viewboard-client.json` while Minecraft is running. Valid edits
-apply automatically within about one second, including open ViewBoard menus.
-Incomplete or invalid JSON keeps the last working settings and is not overwritten
-by autosaves. Reloading waits until active key capture or group naming finishes.
-The following defaults preserve the full mod experience:
 
+Defaults:
 ```json
 {
   "simpleMode": false,
@@ -129,6 +112,7 @@ The following defaults preserve the full mod experience:
   }
 }
 ```
+When the mod is loaded, saving valid changes to config/viewboard-client.json applies them automatically within about one second.
 
 `compactTooltips` applies to both controls and Keyboard View hover popups. The default,
 `false`, starts each keybind on its own row. Set it to `true` for a comma-separated list.
@@ -175,69 +159,12 @@ that finish a shortcut on key-down, preventing stale held-key flags from blockin
 the next modifier-only binding. Native modifier selection and gameplay rules remain
 those of the loader.
 
-
-## Releasing a mod version
-
-Branch pushes and pull requests only build and test; they never publish.
-All supported targets are listed in `.github/release-targets.json`.
-A release is one mod version (for example `v1.3.0`) containing every target's
-loader/Minecraft-specific JAR and sources JAR.
-
-Before releasing, commit the same `mod_version` in every target branch and push
-all target branches under the canonical names in the manifest. Local `codex/`
-branches must be pushed to their corresponding canonical target names.
-
-Maintain the full README, `releases/<version>.md`, `.github/release-targets.json`,
-`.github/scripts/`, and `.github/workflows/release.yml` **only on the repository's
-default branch** (currently `neoforge-26.1.2`). Other target branches contain a README
-link here and their own build/test workflow, build files, source, and license.
-Project documentation and release tooling do not need to be copied between targets.
-Release-tool tests run in CI wherever the tooling is present; every branch still
-builds and tests its own mod.
-
-Run **Release all supported builds** from the default branch with the mod version.
-The release planner checks out the default branch and pins the release tooling and
-every target build to exact commits. Release notes are shared by every target and
-publishing platform. No branch push creates a release automatically.
-
-The workflow validates all branches first, pins their commits, builds/tests the
-whole matrix, and verifies all expected assets. It creates a draft, uploads all
-files, and only then publishes one GitHub release. An existing release is never
-overwritten; a failed upload leaves a draft to inspect/remove before retrying.
-The release tag points to the default-branch commit used by the planner.
-Release notes include the exact commits used for each supported target.
-
-Modrinth and CurseForge receive separate compatibility-labeled files from that
-same complete build matrix after the GitHub release succeeds. Their uploads use
-the existing repository secrets. If a platform upload fails, re-run only that
-failed job; do not start another release or re-run successful publication jobs.
-
-
-## Minecraft 26.3 input migration
+## Minecraft 26.3 input migration notes
 
 Minecraft 26.3 uses Minecraft's SDL keyboard and mouse identifiers. Saved ViewBoard
 keys are written using Minecraft key names so keyboard numbers and the right/middle
-mouse-button ordering cannot be confused with older GLFW identifiers. Existing
-`KEYSYM` and `MOUSE` config entries are read through a legacy identity conversion.
-Old platform-specific `SCANCODE` values cannot be mapped reliably; those unusual
+mouse-button ordering cannot be confused with older GLFW identifiers.
+- Existing `KEYSYM` and `MOUSE` config entries are read through a legacy identity conversion.
+- Old platform-specific `SCANCODE` values cannot be mapped reliably; those unusual
 bindings need to be reassigned on 26.3. SDL exposes F1 through F24, so the
 former GLFW-only F25 tile is omitted. Other bound keys still appear as extra tiles.
-
-
-## Section controls and conflict defaults
-
-The vanilla `minecraft:debug` section is ignored for conflict checks by default.
-This applies when upgrading an older config too. Ignoring affects conflict display,
-not whether the shortcuts work. An individual binding can override its section,
-and both individual overrides and section choices survive restarts.
-
-The G/I buttons on a section header apply to every binding in that section,
-including entries outside the currently visible rows or search results. G opens
-the group picker, where **Add all** moves the section into the chosen group;
-**Remove all** restores its original bindings. Bulk edits save once.
-
-Set `"showControlsRowButtons": false` in `config/viewboard-client.json` to hide
-Group/Ignore buttons beside both keybinds and section headers.
-The default is `true`. This visibility setting preserves Ignore and Group behavior
-and access through Keyboard View's management screens. The existing feature
-overrides can still disable Ignore or Groups entirely.
